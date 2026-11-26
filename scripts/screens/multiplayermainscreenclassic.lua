@@ -1,0 +1,962 @@
+local Screen = require "widgets/screen"
+local Button = require "widgets/button"
+local Menu = require "widgets/menu"
+local ShadowedText = require "widgets/redux/shadowedtext"
+local Image = require "widgets/image"
+local Widget = require "widgets/widget"
+
+local PopupDialogScreen = require "screens/redux/popupdialog"
+local FestivalEventScreen = require "screens/redux/festivaleventscreen"
+local ModsScreen = require "screens/redux/modsscreen"
+local OptionsScreen = require "screens/redux/optionsscreen"
+local CompendiumScreen = require "screens/redux/compendiumscreen"
+local PlayerSummaryScreen = require "screens/redux/playersummaryscreen"
+local QuickJoinScreen = require "screens/redux/quickjoinscreen"
+local ServerListingScreen = require "screens/redux/serverlistingscreen"
+local ServerSlotScreen = require "screens/redux/serverslotscreen"
+
+local TEMPLATES = require "widgets/redux/templates"
+local CLASSIC_TEMPLATES = require "widgets/templates"
+
+local FriendsManager = require "widgets/friendsmanager"
+local OnlineStatus = require "widgets/onlinestatus"
+local ThankYouPopup = require "screens/thankyoupopup"
+local ItemBoxOpenerPopup = require "screens/redux/itemboxopenerpopup"
+local SkinGifts = require("skin_gifts")
+local PurchasePackScreen = require "screens/redux/purchasepackscreen"
+local SkinsPuppetClassic = require "widgets/skinspuppetclassic"
+
+local SHOW_DST_DEBUG_HOST_JOIN = BRANCH == "dev"
+local SHOW_QUICKJOIN = false
+
+local IS_DEV_BUILD = BRANCH == "dev"
+
+local function PickTwo(choices, no_dupe)
+    if #choices == 0 then
+        return {}
+    elseif #choices == 1 then
+        return { choices[1] }
+    end
+
+    local first = math.random(#choices)
+    local second = math.random(#choices - 1)
+    if second >= first then
+        second = second + 1
+    end
+
+    if no_dupe and choices[first].name == choices[second].name then
+        for i, choice in ipairs(choices) do
+            if i ~= first and choice.name ~= choices[first].name then
+                second = i
+                break
+            end
+        end
+    end
+
+    return { choices[first], choices[second] }
+end
+
+local MultiplayerMainScreen = Class(Screen, function(self, prev_screen, profile, offline, session_data)
+	Screen._ctor(self, "MultiplayerMainScreen")
+
+    self.profile = profile
+    self.offline = offline
+    self.session_data = session_data
+	self.log = true
+    self.prev_screen = prev_screen
+	self:DoInit()
+	self.default_focus = self.menu
+    self.entitlements_checked = false
+
+    TheGenericKV:ApplyOnlineProfileData() -- Applies the data after synchronization in login flow if applicable.
+end)
+
+function MultiplayerMainScreen:GotoShop( filter_info )
+	if (TheFrontEnd:GetIsOfflineMode() or not TheNet:IsOnlineMode()) then
+		local error_message
+		if TheInventory:HasSupportForOfflineSkins() then
+			error_message = STRINGS.UI.MAINSCREEN.STORE_DISABLE
+		else
+			error_message = STRINGS.UI.MAINSCREEN.ITEMCOLLECTION_DISABLE
+		end
+		TheFrontEnd:PushScreen(PopupDialogScreen(STRINGS.UI.MAINSCREEN.OFFLINE, error_message, 
+			{
+				{text=STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_LOGIN, cb = function()
+						SimReset()
+					end},
+				{text=STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_BACK, cb=function() TheFrontEnd:PopScreen() end },
+			}))
+	else
+		self:StopMusic()
+		self:_FadeToScreen(PurchasePackScreen, {Profile, filter_info})
+	end
+end
+
+
+function MultiplayerMainScreen:DoInit()
+    self.portal_root = self:AddChild(Widget("portal_root"))
+    self.bg = self.portal_root:AddChild(CLASSIC_TEMPLATES.AnimatedPortalBackground())
+    self.fg = self.portal_root:AddChild(CLASSIC_TEMPLATES.AnimatedPortalForeground())
+
+    self.fixed_root = self:AddChild(Widget("root"))
+    self.fixed_root:SetVAnchor(ANCHOR_MIDDLE)
+    self.fixed_root:SetHAnchor(ANCHOR_MIDDLE)
+    self.fixed_root:SetScaleMode(SCALEMODE_PROPORTIONAL)
+
+	self.menu_bg = self.fixed_root:AddChild(CLASSIC_TEMPLATES.LeftGradient())
+
+	self.build_number = TEMPLATES.AddBuildString(self.fixed_root, {x = -RESOLUTION_X * .5 + 180, y = -RESOLUTION_Y * .5 + 20, size = 18, align = ANCHOR_LEFT, w = 250, h = 45, colour = UICOLOURS.GOLD_UNIMPORTANT})
+
+	if IsFestivalEventActive(FESTIVAL_EVENTS.LAVAARENA) then
+		self.logo = self.fixed_root:AddChild(Image("images/lavaarena_frontend.xml", "title.tex"))
+		self.logo:SetScale(.6)
+		self.logo:SetPosition( -RESOLUTION_X/2 + 180, 5)
+	else
+		self.logo = self.fixed_root:AddChild(Image("images/frontscreen.xml", "title.tex"))
+		self.logo:SetScale(.32)
+		self.logo:SetPosition(-RESOLUTION_X / 2 + 165, 195)
+		self.logo:SetTint(unpack(FRONTEND_TITLE_COLOUR))
+	end
+
+    self:MakeMainMenu()
+	self:MakeSubMenu()
+
+    self.onlinestatus = self.fixed_root:AddChild(OnlineStatus( true ))
+
+    if IsAnyFestivalEventActive() then
+        if TheInventory:HasSupportForOfflineSkins() or not TheFrontEnd:GetIsOfflineMode() then
+			self.userprogress = self.fixed_root:AddChild(TEMPLATES.UserProgress(function()
+				self:OnPlayerSummaryButton()
+			end))
+		end
+    end
+
+    ----------------------------------------------------------
+
+    local characters = PickTwo(DST_CHARACTERLIST)
+    local puppet_data = {
+        { endpos = { x = 95, y = -260 }, endscale = .52 },
+        { flip = true, endpos = { x = -30, y = -275 }, endscale = .6 },
+    }
+    self.puppets = {}
+
+    for i, data in ipairs(puppet_data) do
+        local scale = data.endscale
+        self.puppets[i] = self.fg.character_root:AddChild(
+            SkinsPuppetClassic(characters[i], FRONTEND_CHARACTER_FAR_COLOUR,
+            { (data.flip and -1 or 1) * scale, scale, scale })
+        )
+
+        self.puppets[i]:StartAnimUpdate()
+        self.puppets[i]:SetPosition(data.endpos.x, data.endpos.y, 0)
+
+        self.puppets[i].shadow = self.puppets[i]:AddChild(Image("images/frontend.xml", "char_shadow.tex"))
+        self.puppets[i].shadow:SetPosition(-6, -5)
+        self.puppets[i].shadow:SetScale(.3)
+        self.puppets[i].shadow:MoveToBack()
+    end
+
+    ----------------------------------------------------------
+
+	self:DoFocusHookups()
+    self.menu:SetFocus(#self.menu.items)
+
+    --V2C: This is so the first time we become active will trigger OnShow to UpdatePuppets
+    self:Hide()
+end
+
+function MultiplayerMainScreen:DoFocusHookups()
+    --focus moving
+    self.submenu:SetFocusChangeDir(MOVE_UP, self.menu.items[1])
+    self.menu:SetFocusChangeDir(MOVE_DOWN, self.submenu)
+    self.menu:SetFocusChangeDir(MOVE_RIGHT, self.submenu)
+    self.submenu:SetFocusChangeDir(MOVE_LEFT, self.menu)
+
+    if self.debug_menu then
+        self.menu:SetFocusChangeDir(MOVE_UP, self.debug_menu, -1)
+        self.menu:SetFocusChangeDir(MOVE_RIGHT, self.debug_menu, -1)
+        self.debug_menu:SetFocusChangeDir(MOVE_LEFT, self.menu)
+    end
+end
+
+function MultiplayerMainScreen:OnControl(control, down)
+    if MultiplayerMainScreen._base.OnControl(self, control, down) then return true end
+
+    return false
+end
+
+function MultiplayerMainScreen:UpdatePuppets()
+    self.player_history = nil
+    if PlayerHistory ~= nil then
+        PlayerHistory:SortBackwards("sort_date")
+        self.player_history = PlayerHistory:GetRows()
+    end
+
+    local tools = PickTwo(MAINSCREEN_TOOL_LIST)
+    local torsos = PickTwo(MAINSCREEN_TORSO_LIST)
+    local hats = PickTwo(MAINSCREEN_HAT_LIST)
+
+    local total_characters = {}
+    if self.player_history ~= nil then
+        for _, player in pairs(self.player_history) do
+            table.insert(total_characters, player)
+        end
+    end
+
+    local players = {}
+    if #total_characters >= 2 then
+        players = PickTwo(total_characters, true)
+    elseif #total_characters == 1 then
+        players[1] = total_characters[1]
+    end
+
+    local halloween_baseskins = {
+        wilson = "wilson_pigguard", willow = "willow_dragonfly", wolfgang = "wolfgang_walrus",
+        wendy = "wendy_lureplant", wx78 = "wx78_rhinorook", wickerbottom = "wickerbottom_lightninggoat",
+        woodie = "woodie_treeguard", wes = "wes_mandrake", waxwell = "waxwell_krampus",
+        wathgrithr = "wathgrithr_deerclops", webber = "webber_bat", winona = "winona_grassgecko",
+    }
+
+    for i, puppet in ipairs(self.puppets) do
+        local player = players[i]
+        puppet:Hide()
+        if IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS) then
+            local data = player ~= nil and table.contains(DST_CHARACTERLIST, player.prefab) and player
+                or { prefab = DST_CHARACTERLIST[math.random(#DST_CHARACTERLIST)], name = "" }
+            data.base_skin = halloween_baseskins[data.prefab]
+            data.body_skin = nil
+            data.hand_skin = nil
+            data.legs_skin = nil
+            data.feet_skin = nil
+            puppet:InitSkins(data)
+        elseif player ~= nil then
+            puppet:InitSkins(player)
+        end
+
+        puppet:SetTool(tools[i])
+        puppet:SetTorso(torsos[i])
+        puppet:SetHat(hats[i])
+
+        local alpha = -30 * FRAMES - (i - 1) * 45 * FRAMES
+        local last_alpha = alpha
+        puppet.animstate:SetMultColour(0, 0, 0, 1)
+        if puppet.fadetask ~= nil then
+            puppet.fadetask:Cancel()
+        end
+        puppet.fadetask = puppet.inst:DoPeriodicTask(0, function()
+            alpha = alpha + FRAMES
+            if alpha > -15 * FRAMES and last_alpha <= -15 * FRAMES then
+                self.bg.anim_root.portal:GetAnimState():PlayAnimation("portal_spawnplayer", false)
+                self.bg.anim_root.portal:GetAnimState():PushAnimation("portal_idle", true)
+            end
+            if alpha > -8 * FRAMES and last_alpha <= -8 * FRAMES then
+                TheFrontEnd:GetSound():PlaySound("dontstarve/common/spawn/spawnportal_open")
+            end
+            if alpha > 0 and last_alpha <= 0 then
+                puppet:Show()
+            end
+
+            last_alpha = alpha
+            if alpha < 1 then
+                puppet.animstate:SetMultColour(alpha * alpha, alpha * alpha, alpha * alpha, 1)
+            else
+                puppet.animstate:SetMultColour(1, 1, 1, 1)
+                puppet.fadetask:Cancel()
+                puppet.fadetask = nil
+            end
+        end)
+    end
+end
+
+function MultiplayerMainScreen:OnShow()
+    self._base.OnShow(self)
+    self.fg.character_root:SetCanFadeAlpha(false)
+    self.fg.character_root:Show()
+    self:UpdatePuppets()
+    if not self.portal_sound_playing then
+        TheFrontEnd:GetSound():PlaySound("dontstarve/together_FE/portal_idle_vines", "FEPortalSFX")
+        self.portal_sound_playing = true
+    end
+
+    TheSim:PauseFileExistsAsync(false)
+end
+
+function MultiplayerMainScreen:OnHide()
+    self._base.OnHide(self)
+    self.fg.character_root:SetCanFadeAlpha(true)
+    self.fg.character_root:Hide()
+    for _, puppet in ipairs(self.puppets) do
+        if puppet.fadetask ~= nil then
+            puppet.fadetask:Cancel()
+            puppet.fadetask = nil
+        end
+        puppet:Hide()
+    end
+end
+
+function MultiplayerMainScreen:OnDestroy()
+    self:OnHide()
+    TheFrontEnd:GetSound():KillSound("FEPortalSFX")
+    self.fg.character_root:KillAllChildren()
+    self._base.OnDestroy(self)
+end
+
+function MultiplayerMainScreen:OnRawKey(key, down)
+end
+
+function MultiplayerMainScreen:_FadeToScreen(screen_ctor, data)
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+    self.menu:Disable()
+    self.leaving = true --Note(Peter): what is this even used for?!?
+
+    TheFrontEnd:FadeToScreen( self, function() return screen_ctor(self, unpack(data)) end, nil )
+end
+
+--------------------------------------------------------------------------------
+--V2C: Peter: Currently only "screens with their own music" transitions use these music helpers
+
+function MultiplayerMainScreen:StopMusic()
+    if not self.musicstopped then
+        self.musicstopped = true
+        TheFrontEnd:GetSound():KillSound("FEMusic")
+        --TheFrontEnd:GetSound():KillSound("FEPortalSFX")
+    elseif self.musictask ~= nil then
+        self.musictask:Cancel()
+        self.musictask = nil
+    end
+end
+
+local function OnStartMusic(inst, self)
+    self.musictask = nil
+    self.musicstopped = false
+    TheFrontEnd:GetSound():PlaySound(FE_MUSIC, "FEMusic")
+    --TheFrontEnd:GetSound():PlaySound("dontstarve/together_FE/portal_idle_vines", "FEPortalSFX")
+end
+
+function MultiplayerMainScreen:StartMusic()
+    TheFrontEnd:GetSound():SetParameter("FEMusic", "fade", 0)
+    if self.musicstopped and self.musictask == nil then
+        self.musictask = self.inst:DoTaskInTime(1.25, OnStartMusic, self)
+    end
+end
+
+--------------------------------------------------------------------------------
+function MultiplayerMainScreen:_GoToFestfivalEventScreen(fadeout_cb)
+    if GetFestivalEventInfo().FEMUSIC ~= nil then
+        self:StopMusic() --only stop the main menu music if we have something for the next screeen
+    end
+
+	self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+    self.menu:Disable()
+    self.leaving = true --Note(Peter): what is this even used for?!?
+
+    TheFrontEnd:Fade(FADE_OUT, SCREEN_FADE_TIME, function()
+		if fadeout_cb ~= nil then
+			fadeout_cb()
+		end
+        TheFrontEnd:PushScreen(FestivalEventScreen(self, self.session_data))
+        TheFrontEnd:Fade(FADE_IN, SCREEN_FADE_TIME)
+        self:Hide()
+    end)
+end
+
+function MultiplayerMainScreen:OnFestivalEventButton()
+    if not TheInventory:HasSupportForOfflineSkins() and (TheFrontEnd:GetIsOfflineMode() or not TheNet:IsOnlineMode()) then
+        TheFrontEnd:PushScreen(PopupDialogScreen(STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_TITLE, STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_BODY[WORLD_FESTIVAL_EVENT],
+            {
+                {text=STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_LOGIN, cb = function()
+                        SimReset()
+                    end},
+                {text=STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_BACK, cb=function() TheFrontEnd:PopScreen() end },
+            }))
+    else
+		if AreAnyModsEnabled() and not KnownModIndex:GetIsSpecialEventModWarningDisabled() then
+			local popup_body = subfmt(STRINGS.UI.FESTIVALEVENTSCREEN.MODS_POPUP_BODY, {event=STRINGS.UI.GAMEMODES[string.upper(GetFestivalEventInfo().GAME_MODE)]})
+			TheFrontEnd:PushScreen(PopupDialogScreen(STRINGS.UI.FESTIVALEVENTSCREEN.MODS_POPUP_TITLE, popup_body,
+				{
+					{text=STRINGS.UI.FESTIVALEVENTSCREEN.MODS_POPUP_DISABLE_MODS, cb = function()
+							self:Disable()
+                            KnownModIndex:DisableAllMods()
+                            ForceAssetReset()
+                            KnownModIndex:SetDisableSpecialEventModWarning()
+                            KnownModIndex:Save(function()
+                                SimReset()
+                            end)
+						end},
+					{text=STRINGS.UI.FESTIVALEVENTSCREEN.MODS_POPUP_CONTINUE, cb=function()
+						    KnownModIndex:SetDisableSpecialEventModWarning()
+                            KnownModIndex:Save(function()
+								self:_GoToFestfivalEventScreen(function() TheFrontEnd:PopScreen() end)
+							end)
+						end},
+					{text=STRINGS.UI.FESTIVALEVENTSCREEN.MODS_POPUP_CANCEL, cb=function()
+								TheFrontEnd:PopScreen()
+						end},
+				}))
+		else
+			self:_GoToFestfivalEventScreen()
+		end
+
+	end
+end
+
+function MultiplayerMainScreen:OnCreateServerButton()
+    self:_GoToOnlineScreen(ServerSlotScreen, {})
+end
+
+function MultiplayerMainScreen:_GoToOnlineScreen(screen_ctor, data)
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+    self.menu:Disable()
+    self.leaving = true --Note(Peter): what is this even used for?!?
+    TheFrontEnd:Fade(FADE_OUT, SCREEN_FADE_TIME, function()
+        Profile:ShowedNewUserPopup()
+        Profile:Save(function()
+            TheFrontEnd:PushScreen(screen_ctor(self, unpack(data)))
+            TheFrontEnd:Fade(FADE_IN, SCREEN_FADE_TIME)
+            self:Hide()
+        end)
+    end)
+end
+
+function MultiplayerMainScreen:OnBrowseServersButton()
+    if self:CheckNewUser(self.OnBrowseServersButton, STRINGS.UI.MAINSCREEN.NEWUSER_NO) then
+        return
+    end
+
+    local function cb(filters)
+	    self.filter_settings = filters
+    end
+
+	if not self.filter_settings then
+		self.filter_settings = Profile:GetSavedFilters()
+	end
+
+    if self.filter_settings and #self.filter_settings > 0 then
+        for i,v in pairs(self.filter_settings) do
+			if v.name == "SHOWLAN" then
+				v.data = self.offline
+			end
+		end
+    else
+        self.filter_settings = {}
+        table.insert(self.filter_settings, {name = "SHOWLAN", data=self.offline} )
+    end
+
+    self:_GoToOnlineScreen(ServerListingScreen, { self.filter_settings, cb, self.offline, self.session_data })
+end
+
+function MultiplayerMainScreen:OnPlayerSummaryButton()
+    if not TheInventory:HasSupportForOfflineSkins() and (TheFrontEnd:GetIsOfflineMode() or not TheNet:IsOnlineMode()) then
+        TheFrontEnd:PushScreen(PopupDialogScreen(STRINGS.UI.MAINSCREEN.OFFLINE, STRINGS.UI.MAINSCREEN.ITEMCOLLECTION_DISABLE,
+            {
+                {text=STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_LOGIN, cb = function()
+                        SimReset()
+                    end},
+                {text=STRINGS.UI.FESTIVALEVENTSCREEN.OFFLINE_POPUP_BACK, cb=function() TheFrontEnd:PopScreen() end },
+            }))
+    else
+        self:StopMusic()
+        self:_FadeToScreen(PlayerSummaryScreen, {Profile})
+    end
+end
+
+function MultiplayerMainScreen:OnCompendiumButton()
+    self:_FadeToScreen(CompendiumScreen, {self})
+end
+
+function MultiplayerMainScreen:OnQuickJoinServersButton()
+    if self:CheckNewUser(self.OnQuickJoinServersButton, STRINGS.UI.MAINSCREEN.NEWUSER_NO_QUICKJOIN) then
+        return
+    end
+
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+    self.menu:Disable()
+    self.leaving = true
+
+    -- QuickJoin is a popup, so don't fade to it.
+    TheFrontEnd:PushScreen(QuickJoinScreen(self, self.offline, self.session_data,
+		"",
+		CalcQuickJoinServerScore,
+		function() self:OnCreateServerButton() end,
+		function() self:OnBrowseServersButton() end))
+end
+
+
+function MultiplayerMainScreen:Settings( default_section )
+    self:_FadeToScreen(OptionsScreen, {default_section})
+end
+
+function MultiplayerMainScreen:OnModsButton()
+    self:_FadeToScreen(ModsScreen, {})
+end
+
+function MultiplayerMainScreen:Quit()
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+    TheFrontEnd:PushScreen(PopupDialogScreen(
+            STRINGS.UI.MAINSCREEN.ASKQUIT,
+            TheGenericKV:GetKV("charlie_defeated") == "1" and STRINGS.UI.MAINSCREEN.ASKQUITDESC_NOCHARLIE or STRINGS.UI.MAINSCREEN.ASKQUITDESC,
+            {
+                { text=STRINGS.UI.MAINSCREEN.YES, cb = function() RequestShutdown() end },
+                { text=STRINGS.UI.MAINSCREEN.NO, cb = function() TheFrontEnd:PopScreen() end },
+            }
+        ))
+end
+
+function MultiplayerMainScreen:OnHostButton()
+    ShardSaveGameIndex:LoadSlotEnabledServerMods()
+    KnownModIndex:Save()
+    local start_in_online_mode = false
+    local slot = 1
+    if TheNet:StartServer(start_in_online_mode, slot, ShardSaveGameIndex:GetSlotServerData(slot)) then
+        DisableAllDLC()
+        local shift_down = TheInput:IsKeyDown(KEY_SHIFT)
+        if shift_down or TheInput:IsKeyDown(KEY_CTRL) then
+            ShardSaveGameIndex:DeleteSlot(
+                slot,
+                function() if TheSim:EnsureShardIndexPathExists(slot) then StartNextInstance({ reset_action = RESET_ACTION.LOAD_SLOT, save_slot = slot }) end end,
+                shift_down -- true causes world gen options to be preserved, false causes world gen options to be wiped!
+            )
+        else
+            StartNextInstance({ reset_action = RESET_ACTION.LOAD_SLOT, save_slot =  slot })
+        end
+    end
+end
+
+function MultiplayerMainScreen:OnJoinButton()
+	local start_worked = TheNet:StartClient(DEFAULT_JOIN_IP)
+	if start_worked then
+        DisableAllDLC()
+	end
+	ShowLoading()
+end
+
+function MultiplayerMainScreen:MakeMainMenu()
+    self.menu_root = self.fixed_root:AddChild(Widget("menu_root"))
+    self.menu_root:SetPosition(-RESOLUTION_X / 2 + 170, -260)
+
+    self.tooltip = self.fixed_root:AddChild(ShadowedText(NEWFONT, 30))
+    self.tooltip:SetHAlign(ANCHOR_LEFT)
+    self.tooltip:SetRegionSize(800, 45)
+    self.tooltip:SetPosition(-RESOLUTION_X / 2 + 480, -RESOLUTION_Y / 2 + 57, 0)
+
+    local function MakeMainMenuButton(text, onclick, tooltip)
+        local btn = Button()
+        btn:SetFont(BUTTONFONT)
+        btn:SetDisabledFont(BUTTONFONT)
+        btn:SetTextColour(unpack(GOLD))
+        btn:SetTextFocusColour(1, 1, 1, 1)
+        btn:SetText(text, true)
+        btn.text:SetRegionSize(260, 40)
+        btn.text:SetHAlign(ANCHOR_LEFT)
+        btn.text_shadow:SetRegionSize(260, 40)
+        btn.text_shadow:SetHAlign(ANCHOR_LEFT)
+        btn:SetTextSize(35)
+
+        btn.image = btn:AddChild(Image("images/frontscreen.xml", "highlight_hover.tex"))
+        btn.image:MoveToBack()
+        btn.image:SetScale(.6)
+        btn.image:SetPosition(-20, 3)
+        btn.image:SetClickable(false)
+        btn.image:Hide()
+
+        btn.bg = btn:AddChild(Image("images/ui.xml", "blank.tex"))
+        btn.bg:ScaleToSize(280, 55)
+
+        btn.OnGainFocus = function()
+            btn.text:SetColour(btn.textfocuscolour[1], btn.textfocuscolour[2], btn.textfocuscolour[3], btn.textfocuscolour[4])
+            TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_mouseover", nil, ClickMouseoverSoundReduction())
+            btn.image:Show()
+            self.tooltip:SetString(tooltip or "")
+        end
+
+        btn.OnLoseFocus = function()
+            if btn:IsEnabled() and not btn.selected then
+                btn.text:SetColour(btn.textcolour)
+            end
+            btn.image:Hide()
+            if not self.menu.focus then
+                self.tooltip:SetString("")
+            end
+        end
+
+        btn:SetOnClick(onclick)
+        return btn
+    end
+
+    local browse_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.BROWSE, function() self:OnBrowseServersButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_BROWSE)
+    local host_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.CREATE, function() self:OnCreateServerButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_HOST)
+    local summary_button = MakeMainMenuButton(STRINGS.UI.PLAYERSUMMARYSCREEN.TITLE, function() self:OnPlayerSummaryButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_PLAYERSUMMARY)
+    local compendium_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.COMPENDIUM, function() self:OnCompendiumButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_COMPENDIUM)
+    local options_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.OPTIONS, function() self:Settings() end, STRINGS.UI.MAINSCREEN.TOOLTIP_OPTIONS)
+    local quit_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.QUIT, function() self:Quit() end, STRINGS.UI.MAINSCREEN.TOOLTIP_QUIT)
+
+    local menu_items = {
+        {widget = quit_button},
+        {widget = options_button},
+        {widget = compendium_button},
+        {widget = summary_button},
+        {widget = host_button},
+        {widget = browse_button},
+    }
+
+    if IsConsole() then
+        local shop_button = MakeMainMenuButton(STRINGS.UI.PLAYERSUMMARYSCREEN.PURCHASE, function() self:GotoShop() end, STRINGS.UI.PLAYERSUMMARYSCREEN.TOOLTIP_PURCHASE)
+        table.insert(menu_items, 2, {widget = shop_button})
+    end
+
+    if MODS_ENABLED then
+        local mods_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.MODS, function() self:OnModsButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_MODS)
+        table.insert(menu_items, 2, {widget = mods_button})
+    end
+
+    if SHOW_QUICKJOIN and not TheFrontEnd:GetIsOfflineMode() and not IsAnyFestivalEventActive() then
+        local quickjoin_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.QUICKJOIN, function() self:OnQuickJoinServersButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_QUICKJOIN)
+        table.insert(menu_items, {widget = quickjoin_button})
+    end
+
+    if IsAnyFestivalEventActive() then
+        local festival_button = MakeMainMenuButton(STRINGS.UI.MAINSCREEN.FESTIVALEVENT[string.upper(WORLD_FESTIVAL_EVENT)], function() self:OnFestivalEventButton() end, STRINGS.UI.MAINSCREEN.TOOLTIP_FESTIVALEVENT[string.upper(WORLD_FESTIVAL_EVENT)])
+        table.insert(menu_items, {widget = festival_button})
+    end
+
+    self.menu = self.menu_root:AddChild(Menu(menu_items, 43, nil, nil, true))
+
+    if SHOW_DST_DEBUG_HOST_JOIN then
+        local debug_menu_items = {}
+        table.insert( debug_menu_items, {text=STRINGS.UI.MAINSCREEN.JOIN, cb= function() self:OnJoinButton() end})
+        table.insert( debug_menu_items, {text=STRINGS.UI.MAINSCREEN.HOST, cb= function() self:OnHostButton() end})
+
+        self.debug_menu = self.fixed_root:AddChild(Menu(debug_menu_items, 74))
+        self.debug_menu:SetPosition(-450, 250)
+        self.debug_menu:SetScale(.8)
+    end
+end
+
+function MultiplayerMainScreen:MakeSubMenu()
+    local submenuitems = {}
+
+    if IsSteam() or IsRail() then
+		if not IsLinux() and not IsSteamDeck() then
+			table.insert(submenuitems, {widget = TEMPLATES.IconButton("images/button_icons.xml", "folder.tex", STRINGS.UI.MAINSCREEN.SAVE_LOCATION, false, true, function() TheSim:OpenDocumentsFolder() end, {font=NEWFONT_OUTLINE})})
+		end
+
+        if TheFrontEnd:GetAccountManager():HasSteamTicket() then
+            table.insert(submenuitems, {widget = TEMPLATES.IconButton("images/button_icons.xml", "profile.tex", STRINGS.UI.SERVERCREATIONSCREEN.MANAGE_ACCOUNT, false, true, function() TheFrontEnd:GetAccountManager():VisitAccountPage() end, {font=NEWFONT_OUTLINE})})
+        end
+
+		if not IsRail() then
+			table.insert(submenuitems, {widget = TEMPLATES.IconButton("images/button_icons.xml", "forums.tex", STRINGS.UI.MAINSCREEN.FORUM, false, true, function() VisitURL("https://kleiforums.com/forums/forum/73-dont-starve-together/") end, {font=NEWFONT_OUTLINE})})
+	        table.insert(submenuitems, {widget = TEMPLATES.IconButton("images/button_icons.xml", "more_games.tex", STRINGS.UI.MAINSCREEN.MOREGAMES, false, true, function() VisitURL("https://store.steampowered.com/search/?developer=Klei%20Entertainment") end, {font=NEWFONT_OUTLINE})})
+		end
+    end
+
+    self.submenu = self.fixed_root:AddChild(Menu(submenuitems, 75, true))
+    self.submenu:SetPosition(RESOLUTION_X * .5 - (#submenuitems * 60), -(RESOLUTION_Y * .5) + 85, 0)
+    self.submenu:SetScale(.8)
+end
+
+function MultiplayerMainScreen:OnBecomeActive()
+    MultiplayerMainScreen._base.OnBecomeActive(self)
+
+    ValidateItemsInProfile(Profile)
+
+    if self.leaving and self.userprogress then
+        -- Maybe have returned from collection with new icon or from game with  more xp.
+        self.userprogress:UpdateProgress()
+    end
+
+    if not self.shown then
+        self:Show()
+    end
+
+    local friendsmanager = self:AddChild(FriendsManager())
+    friendsmanager:SetHAnchor(ANCHOR_RIGHT)
+    friendsmanager:SetVAnchor(ANCHOR_BOTTOM)
+    friendsmanager:SetScaleMode(SCALEMODE_PROPORTIONAL)
+
+	if self.last_focus_widget then
+		self.menu:RestoreFocusTo(self.last_focus_widget)
+	end
+
+    if self.debug_menu then self.debug_menu:Enable() end
+
+    self.leaving = nil
+
+    self:StartMusic()
+
+    --start a new query everytime we go back to the mainmenu
+	if TheSim:IsLoggedOn() then
+		TheSim:StartWorkshopQuery()
+	end
+
+    --delay for a frame to allow the screen to finish building, then check the entity count for leaks
+	if IS_DEV_BUILD then
+		self.inst:DoTaskInTime(0, function()
+			if self.cached_entity_count ~= nil and self.cached_entity_count ~= TheSim:GetNumberOfEntities() then
+				print("### Error: Leaked entities in the frontend.", self.cached_entity_count, TheSim:GetNumberOfEntities())
+				for k, v in pairs(Ents) do
+                    if v.widget and not v.widget.global_widget and (not v:IsValid() or v.widget.parent == nil) then
+					    print(k, v.widget.name, v:IsValid(), v.widget.parent ~= nil, v)
+                    end
+				end
+			end
+			self.cached_entity_count = TheSim:GetNumberOfEntities()
+		end)
+	end
+end
+
+function MultiplayerMainScreen:OnBecomeInactive()
+    MultiplayerMainScreen._base.OnBecomeInactive(self)
+end
+
+function MultiplayerMainScreen:FinishedFadeIn()
+    if not TheFrontEnd:GetAccountManager():HasAuthToken() then
+        -- NOTES(JBK): We should not try doing any inventory actions without a logged in player.
+        return
+    end
+    if HasNewSkinDLCEntitlements() then
+        if IsSteam() or IsRail() then
+            local popup_screen = PopupDialogScreen( STRINGS.UI.PURCHASEPACKSCREEN.GIFT_RECEIVED_TITLE, STRINGS.UI.PURCHASEPACKSCREEN.GIFT_RECEIVED_BODY,
+                    {
+                        { text=STRINGS.UI.PURCHASEPACKSCREEN.OK, cb = function()
+                                TheFrontEnd:PopScreen()
+                                MakeSkinDLCPopup( function() self:FinishedFadeIn() end )
+                            end
+                        },
+                    }
+                )
+
+            TheFrontEnd:PushScreen( popup_screen )
+        else
+            MakeSkinDLCPopup( function() self:FinishedFadeIn() end )
+        end
+    else
+        local box_item = TheInventory:GetAutoBoxItem()
+        if box_item ~= nil then
+            local box_item_type = box_item.item_type
+            local box_item_id = box_item.item_id
+
+            if GetTypeForItem(box_item_type) ~= "mysterybox" then
+                --this isn't a mysterybox, so just set it as opened
+                TheInventory:SetItemOpened(box_item_id)
+                self:FinishedFadeIn()
+                return
+            end
+
+            local options = {
+                message = box_item.box_message,
+                allow_cancel = false,
+                box_build = box_item.box_build_override or GetBoxBuildForItem( box_item_type ),
+            }
+            local box_popup = ItemBoxOpenerPopup(options,
+                function(success_cb)
+                    TheItems:OpenBox(box_item_id, function(success, item_types)
+                        if not success or #item_types == 0 then
+                            local body_txt = (not success) and STRINGS.UI.BOX_POPUP.SERVER_ERROR_BODY or STRINGS.UI.BOX_POPUP.SERVER_NO_ITEM_BODY
+                            local box_error = PopupDialogScreen(STRINGS.UI.BOX_POPUP.SERVER_ERROR_TITLE, body_txt,
+                                {
+                                    {
+                                        text = STRINGS.UI.BOX_POPUP.OK,
+                                        cb = function()
+                                            SimReset()
+                                        end
+                                    }
+                                })
+                            TheFrontEnd:PushScreen( box_error )
+                        else
+                            success_cb(item_types)
+                        end
+                    end)
+                end,
+                function()
+                    self:FinishedFadeIn()
+                end
+            )
+            TheFrontEnd:PushScreen(box_popup)
+        else
+            --Do new entitlement items
+            local items = {}
+            local entitlement_items = TheInventory:GetUnopenedEntitlementItems()
+            for _,item in pairs(entitlement_items) do
+                table.insert(items, { item = item.item_type, item_id = item.item_id, gifttype = SkinGifts.types[item.item_type] or "DEFAULT" })
+            end
+
+            local daily_gift = GetDailyGiftItem()
+            if daily_gift then
+                table.insert(items, { item = daily_gift, item_id = 0, gifttype = "DAILY_GIFT" })
+            end
+
+            if #items > 0 then
+                local thankyou_popup = ThankYouPopup(items)
+                TheFrontEnd:PushScreen(thankyou_popup)
+            else
+                --Make sure we only do one mainscreen popup at a time, do language assistance popups
+                if IsSteam() then
+                    local interface_lang = TheNet:GetLanguageCode()
+                    if interface_lang ~= "english" then
+                        if Profile:GetValue("steam_language_asked") ~= true then
+                            local popup_screen = PopupDialogScreen( STRINGS.UI.OPTIONS.LANG_TITLE, STRINGS.UI.OPTIONS.LANG_BODY_STEAM,
+                                    {
+                                        {text=STRINGS.UI.OPTIONS.YES, cb = function() TheFrontEnd:PopScreen() self:Settings("LANG") end },
+                                        {text=STRINGS.UI.OPTIONS.NO, cb = function() TheFrontEnd:PopScreen() end}
+                                    }
+                                )
+                            TheFrontEnd:PushScreen( popup_screen )
+                            Profile:SetValue("steam_language_asked", true)
+                            Profile:Save()
+                
+                        end
+                    end
+                end
+            end
+		end
+	end
+end
+
+function MultiplayerMainScreen:HandleNewControlSchemePopup()
+    if TheInput:ControllerAttached() and not self.profile:SawControlSchemePopup() then
+        local function PopupClose()
+            self.profile:ShowedControlSchemePopup()
+            self.profile:Save()
+            TheFrontEnd:PopScreen()
+        end
+        local title, body
+        if IsXB1() then
+            title, body = STRINGS.UI.NEW_CONTROLSCHEME_POPUP.XB1_TITLE, STRINGS.UI.NEW_CONTROLSCHEME_POPUP.XB1_BODY
+        else
+            title, body = STRINGS.UI.NEW_CONTROLSCHEME_POPUP.TITLE, STRINGS.UI.NEW_CONTROLSCHEME_POPUP.BODY
+        end
+        TheFrontEnd:PushScreen(
+            PopupDialogScreen(
+                title,
+                body,
+                { 
+                    {
+                        text=STRINGS.UI.NEW_CONTROLSCHEME_POPUP.YES, 
+                        cb = function() 
+                                 self:Settings("CONTROLSCHEME")
+                                 PopupClose()
+                             end 
+                    },
+                    {
+                        text=STRINGS.UI.NEW_CONTROLSCHEME_POPUP.NO, 
+                        cb = function() 
+                                 PopupClose()
+                             end
+                    }  
+                }
+           )
+        )
+    end
+end
+
+function MultiplayerMainScreen:OnUpdate(dt)
+    self:HandleNewControlSchemePopup()
+
+    local portal = self.bg.anim_root.portal:GetAnimState()
+    if portal:AnimDone() and not self.leaving then
+        portal:PlayAnimation(math.random() < .33 and "portal_idle_eyescratch" or "portal_idle", false)
+    end
+
+    if not self.entitlements_checked then
+        self:CheckEntitlements()
+    end
+end
+
+function MultiplayerMainScreen:CheckNewUser(onnofn, no_button_text)
+    if Profile:SawNewUserPopup() then
+        return false
+    end
+
+    local popup = PopupDialogScreen(
+        STRINGS.UI.MAINSCREEN.NEWUSER_DETECTED_HEADER,
+        STRINGS.UI.MAINSCREEN.NEWUSER_DETECTED_BODY,
+        {
+            {
+                text = STRINGS.UI.MAINSCREEN.NEWUSER_YES,
+                cb = function()
+                    TheFrontEnd:PopScreen()
+                    Profile:ShowedNewUserPopup()
+                    self:OnCreateServerButton()
+                end,
+            },
+            {
+                text = no_button_text,
+                cb = function()
+                    TheFrontEnd:PopScreen()
+                    Profile:ShowedNewUserPopup()
+                    onnofn(self)
+                end,
+            },
+        }
+    )
+
+    TheFrontEnd:PushScreen(popup)
+    return true
+end
+
+function MultiplayerMainScreen:GetHelpText()
+    return ""
+end
+
+function MultiplayerMainScreen:CheckEntitlements()
+
+    -- get entitlements if they're ready
+    local ready, dlcs_owned = TheItems:GetOwnedEntitlements()
+
+    -- check if TheGenericKV is synced with online data
+    if not TheGenericKV.synced then
+        TheGenericKV:ApplyOnlineProfileData()
+    end
+
+    if ready and TheGenericKV.synced then
+        local dlcs_seen = {}
+        local dlcs_json = TheGenericKV:GetKV("dlcs_seen")
+        if dlcs_json then
+            local status, dlcs_decoded = pcall(function() return json.decode(dlcs_json) end)
+            if status and type(dlcs_decoded) == "table" then
+                dlcs_seen = dlcs_decoded
+            end
+        end
+
+        local to_present = {}
+        for id, owned_count in pairs(dlcs_owned) do
+            local seen_count = dlcs_seen[id] or 0
+            local should_present = seen_count < owned_count
+            
+            print(id, owned_count, seen_count, should_present)
+                
+            if should_present then
+                table.insert(to_present, {
+                    id = id,                     
+                    seen_count = seen_count,
+                    owned_count = owned_count,
+                })
+            end
+        end
+
+        for _, v in ipairs(to_present) do
+            local id, seen_count, owned_count = v.id, v.seen_count, v.owned_count
+            local pack_type = GetPurchasePackFromEntitlement(id)
+            if pack_type then
+                local display_items = GetPurchasePackDisplayItems(pack_type)
+                local options = {
+	                allow_cancel = false,
+	                box_build = GetBoxBuildForItem(pack_type),
+                }
+                local function UpdateSeen()
+                    dlcs_seen[id] = owned_count 
+                    TheGenericKV:SetKV("dlcs_seen", json.encode(dlcs_seen))
+                end
+                local box_popup = ItemBoxOpenerPopup(options, function(success_cb) success_cb(display_items) end, UpdateSeen)
+                TheFrontEnd:PushScreen(box_popup)
+            else
+                print("NO PACK TYPE FOR ENTITLEMENT: ", id)
+            end
+        end
+
+        self.entitlements_checked = true 
+    end
+end
+
+return MultiplayerMainScreen
