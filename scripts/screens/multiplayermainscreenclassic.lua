@@ -75,8 +75,47 @@ local function PickTwo(choices, no_dupe)
     return { choices[first], choices[second] }
 end
 
+local function GetAvailableItems(items, character)
+    local available = {}
+
+    for _, item in ipairs(items) do
+        if type(item) == "string" or ((item.condition == nil or item.condition)
+        and (item.characters == nil or table.contains(item.characters, character))) then
+            table.insert(available, item)
+        end
+    end
+
+    return available
+end
+
+local function PickUniqueItem(items, used_items)
+    local available = {}
+
+    for _, item in ipairs(items) do
+        if item == "" or not used_items[item] then
+            table.insert(available, item) -- Empty strings represent no equipment and can be shared.
+        end
+    end
+
+    if #available == 0 then
+        return nil
+    end
+
+    local item = available[math.random(#available)]
+
+    if item ~= "" then
+        used_items[item] = true
+    end
+
+    return item
+end
+
 local MultiplayerMainScreen = Class(Screen, function(self, prev_screen, profile, offline, session_data)
     Screen._ctor(self, "MultiplayerMainScreen")
+
+    PostProcessor:SetColourCubeData(0, "images/colour_cubes/day05_cc.tex", "images/colour_cubes/dusk03_cc.tex")
+    PostProcessor:SetColourCubeLerp(0, 0.05)
+    TheSim:SetVisualAmbientColour(0.6, 0.6, 0.6)
 
     self.profile = profile
 
@@ -260,9 +299,39 @@ function MultiplayerMainScreen:UpdatePuppets()
         self.player_history = PlayerHistory:GetRows()
     end
 
-    local tools  = PickTwo(TUNING.CMM_MAINSCREEN.TOOL_LIST)
-    local torsos = PickTwo(TUNING.CMM_MAINSCREEN.TORSO_LIST)
-    local hats   = PickTwo(TUNING.CMM_MAINSCREEN.HAT_LIST)
+    local tools = {}
+    local torsos = {}
+    local hats = {}
+
+    for _, item in ipairs(TUNING.CMM_MAINSCREEN.TOOL_LIST) do
+        table.insert(tools, item)
+    end
+
+    for _, item in ipairs(TUNING.CMM_MAINSCREEN.TORSO_LIST) do
+        table.insert(torsos, item)
+    end
+
+    for _, item in ipairs(TUNING.CMM_MAINSCREEN.HAT_LIST) do
+        table.insert(hats, item)
+    end
+
+    if TUNING.CMM_OPTIONS.REDUX_ITEMS then
+        for _, item in ipairs(TUNING.CMM_MAINSCREEN.REDUX_TOOL_LIST) do
+            table.insert(tools, item)
+        end
+
+        for _, item in ipairs(TUNING.CMM_MAINSCREEN.REDUX_TORSO_LIST) do
+            table.insert(torsos, item)
+        end
+
+        for _, item in ipairs(TUNING.CMM_MAINSCREEN.REDUX_HAT_LIST) do
+            table.insert(hats, item)
+        end
+    end
+
+    local used_tools = {}
+    local used_torsos = {}
+    local used_hats = {}
 
     local total_characters = self.player_history or {}
     local players = {}
@@ -314,27 +383,36 @@ function MultiplayerMainScreen:UpdatePuppets()
     }
 
     local puppet_prefabs = {}
+    local hallowed_nights = IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS)
 
     for i, puppet in ipairs(self.puppets) do
         local player = players[i]
+        local use_halloween_skin = hallowed_nights and player ~= nil
+        and halloween_baseskins[player.prefab] ~= nil and math.random() < 0.30
 
         puppet:Hide()
 
-        if IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS) then
-            local data = player
+        if player ~= nil and not use_halloween_skin then
+            puppet:InitSkins(player)
+        elseif hallowed_nights then
+            local data
 
-            -- If there is no valid player, choose a character not used by the other puppet.
-            if data == nil then
+            if player ~= nil then
+                data = { prefab = player.prefab, name = player.name, netid = player.netid }
+            else
+                -- If there is no valid player, choose a character not used by the other puppet.
                 local available_characters = {}
 
                 for _, prefab in ipairs(DST_CHARACTERLIST) do
-                    if not puppet_prefabs[prefab] then
+                    if not puppet_prefabs[prefab] and halloween_baseskins[prefab] ~= nil then
                         table.insert(available_characters, prefab)
                     end
                 end
 
                 if #available_characters == 0 then
-                    available_characters = DST_CHARACTERLIST
+                    for prefab in pairs(halloween_baseskins) do
+                        table.insert(available_characters, prefab)
+                    end
                 end
 
                 data = { prefab = available_characters[math.random(#available_characters)], name = "" }
@@ -343,19 +421,36 @@ function MultiplayerMainScreen:UpdatePuppets()
             puppet_prefabs[data.prefab] = true
 
             data.base_skin = halloween_baseskins[data.prefab]
-            data.body_skin = nil
-            data.hand_skin = nil
-            data.legs_skin = nil
-            data.feet_skin = nil
+            if data.base_skin ~= nil then
+                data.body_skin = nil
+                data.hand_skin = nil
+                data.legs_skin = nil
+                data.feet_skin = nil
 
-            puppet:InitSkins(data)
-        elseif player ~= nil then
-            puppet:InitSkins(player)
+                puppet:InitSkins(data)
+                puppet.is_halloween_costume = true
+            elseif player ~= nil then
+                puppet:InitSkins(player)
+            end
         end
 
-        puppet:SetTool(tools[i])
-        puppet:SetTorso(torsos[i])
-        puppet:SetHat(hats[i])
+        local character = puppet.character
+
+        local available_tools  = GetAvailableItems(tools, character)
+        local available_torsos = GetAvailableItems(torsos, character)
+        local available_hats   = GetAvailableItems(hats, character)
+
+        if math.random() < 0.50 then
+            puppet:SetTool(PickUniqueItem(available_tools, used_tools))
+        end
+
+        if math.random() < 0.50 then
+            puppet:SetTorso(PickUniqueItem(available_torsos, used_torsos))
+        end
+
+        if math.random() < 0.50 then
+            puppet:SetHat(PickUniqueItem(available_hats, used_hats))
+        end
 
         local alpha = -30 * FRAMES - (i - 1) * 45 * FRAMES
         local last_alpha = alpha

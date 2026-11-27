@@ -45,21 +45,6 @@ local STRINGS =
             pt  = "Ativado",
         },
 
-        GENERAL =
-        {
-            NAME =
-            {
-                "General Options",
-                pt  = "Opções Gerais",
-            },
-
-            HOVER =
-            {
-                "General Options for the entire Mod.",
-                pt  = "Opções Gerais para o Mod inteiro.",
-            },
-        },
-
         LANGUAGE =
         {
             NAME =
@@ -113,6 +98,36 @@ local STRINGS =
                 {
                     "Characters can play new animations alongside the classic ones.",
                     pt  = "Personagens podem tocar animações novas além das clássicas.",
+                },
+            },
+        },
+
+        REDUX_ITEMS =
+        {
+            NAME =
+            {
+                "New Equipments - Character",
+                pt  = "Novos Equipamentos - Personagem",
+            },
+
+            HOVER =
+            {
+                "Choose if the characters can use new equipments.",
+                pt  = "Escolha se os personagens podem usar novos equipamentos.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                DISABLED =
+                {
+                    "Characters can only use classic equipment.",
+                    pt  = "Personagens só podem usar equipamentos clássicos.",
+                },
+
+                ENABLED =
+                {
+                    "Characters can use new equipments alongside the classic ones.",
+                    pt  = "Personagens podem usar novos equipamentos além dos clássicos.",
                 },
             },
         },
@@ -218,6 +233,36 @@ local STRINGS =
                 },
             },
         },
+
+        MISC_SHOW_DEBUG =
+        {
+            NAME =
+            {
+                "Debug Mode - Misc",
+                pt  = "Modo de Depuração - Misc",
+            },
+
+            HOVER =
+            {
+                "Choose if the console should print a lot of debugging stuff.\nOnly enable this if you know what you are doing.",
+                pt  = "Escolha se o console deve printar várias coisas de depuração.\nSomente habilite isso se você souber o que está fazendo.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                DISABLED =
+                {
+                    "The console will not print anything related to debugging.",
+                    pt  = "O console não irá printar nada relacionado a depuração.",
+                },
+
+                ENABLED =
+                {
+                    "The console will print useful stuff for debugging purposes.",
+                    pt  = "O console irá printar várias coises úteis para depuração.",
+                },
+            },
+        },
     },
 }
 
@@ -278,9 +323,6 @@ local function GetGeneralOptions()
     local SEPARATOR_LABEL               = "- - - - - - - - - - - - - -"
     local SEPARATOR_HOVER               = "- - - - - - - - - - - - - -"
 
-    local GENERAL_LABEL                 = ChooseTranslationTable(STRINGS.SETTINGS.GENERAL.NAME)
-    local GENERAL_HOVER                 = ChooseTranslationTable(STRINGS.SETTINGS.GENERAL.HOVER)
-
     local REDUX_ANIMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.NAME)
     local REDUX_ANIMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER)
     local REDUX_ANIMS_OPTIONS           =
@@ -293,6 +335,22 @@ local function GetGeneralOptions()
         {
             description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
             hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.ENABLED),
+            data                        = true
+        }
+    }
+
+    local REDUX_ITEMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.NAME)
+    local REDUX_ITEMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER)
+    local REDUX_ITEMS_OPTIONS           =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.ENABLED),
             data                        = true
         }
     }
@@ -345,23 +403,36 @@ local function GetGeneralOptions()
         }
     }
 
+    local MISC_SHOW_DEBUG_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.NAME)
+    local MISC_SHOW_DEBUG_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER)
+    local MISC_SHOW_DEBUG_OPTIONS       =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER_OPTIONS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER_OPTIONS.ENABLED),
+            data                        = true
+        }
+    }
+
     return
     {
-        --[[
-        {
-            name                        = "GENERAL",
-            label                       = GENERAL_LABEL,
-            hover                       = GENERAL_HOVER,
-            options                     = NONE_OPTIONS,
-            default                     = false
-        },
-        ]]--
-
         {
             name                        = "REDUX_ANIMS",
             label                       = REDUX_ANIMS_LABEL,
             hover                       = REDUX_ANIMS_HOVER,
             options                     = REDUX_ANIMS_OPTIONS,
+            default                     = true
+        },
+        {
+            name                        = "REDUX_ITEMS",
+            label                       = REDUX_ITEMS_LABEL,
+            hover                       = REDUX_ITEMS_HOVER,
+            options                     = REDUX_ITEMS_OPTIONS,
             default                     = true
         },
         {
@@ -391,6 +462,20 @@ local function GetGeneralOptions()
             hover                       = MISC_SHOW_UPDATE_HOVER,
             options                     = MISC_SHOW_UPDATE_OPTIONS,
             default                     = true
+        },
+        {
+            name                        = "SEPARATOR",
+            label                       = SEPARATOR_LABEL,
+            hover                       = SEPARATOR_HOVER,
+            options                     = NONE_OPTIONS,
+            default                     = false
+        },
+        {
+            name                        = "MISC_SHOW_DEBUG",
+            label                       = MISC_SHOW_DEBUG_LABEL,
+            hover                       = MISC_SHOW_DEBUG_HOVER,
+            options                     = MISC_SHOW_DEBUG_OPTIONS,
+            default                     = false
         },
     }
 end

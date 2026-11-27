@@ -61,7 +61,7 @@ local SkinsPuppetClassic = Class(SkinsPuppet, function(self, character, colour, 
     end
 
     self:SetCharacter(self.character)
-    self:SetClickable(false)
+    self:SetClickable(true) -- false prevents names from appearing (?)
 
     self.anim:SetScale(unpack(scale))
 
@@ -82,9 +82,17 @@ function SkinsPuppetClassic:DoInit(colour)
 end
 
 function SkinsPuppetClassic:InitSkins(player_data)
+    self.has_body = false
+    self.has_base = false
+    self.is_halloween_costume = false
+
+    self.animstate:ClearOverrideSymbol("swap_hat")
+    self.animstate:ClearOverrideSymbol("swap_body")
+
     if player_data then
         local prefab_ok = VerifyCharacter(player_data.prefab)
 
+        self.netid = player_data.netid
         self.character = prefab_ok and player_data.prefab or self.character
 
         local base = prefab_ok and player_data.base_skin or nil
@@ -97,42 +105,156 @@ function SkinsPuppetClassic:InitSkins(player_data)
             feet = player_data.feet_skin,
         }
 
-        self.has_body = clothing.body ~= ""
-        self.has_base = base ~= nil
+        self.has_body = clothing.body ~= nil and clothing.body ~= ""
+        self.has_base = base ~= nil and base ~= ""
+
+        if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+            print("Classic Main Menu Mod - Puppet Skins | "..
+            "Character: "..tostring(self.character)..
+            " | Base: "..tostring(base)..
+            " | Body: "..tostring(clothing.body)..
+            " | Hand: "..tostring(clothing.hand)..
+            " | Legs: "..tostring(clothing.legs)..
+            " | Feet: "..tostring(clothing.feet))
+        end
 
         self:SetSkins(self.character, base, clothing, true)
 
-        self.name:SetTruncatedString(player_data.name, 200, 25, true)
+        local player_name = tostring(player_data.name or "")
+
+        self.name:SetTruncatedString(player_name, 200, 25, true)
+        self.name:Hide()
+
+        if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+            print("Classic Main Menu Mod - InitSkins".." | Character: "..tostring(self.character)..
+            " | Player: "..player_name.. " | Prefab valid: "..tostring(prefab_ok))
+        end
+    else
+        self.name:Hide()
+
+        if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+            print("Classic Main Menu Mod - InitSkins received nil player_data.")
+        end
     end
 end
 
 function SkinsPuppetClassic:SetTool(tool)
-    if tool == "swap_staffs" then
-        self.animstate:OverrideSymbol("swap_object", tool, "swap_redstaff")
-    else
-        self.animstate:OverrideSymbol("swap_object", tool, tool)
+    if tool == nil then
+        return
     end
+
+    local build
+    local symbol
+
+    if type(tool) == "string" then
+        build = tool
+        symbol = tool
+    else
+        build = tool.build
+        symbol = tool.symbol
+
+        if tool.symbols ~= nil and #tool.symbols > 0 then
+            symbol = tool.symbols[math.random(#tool.symbols)]
+        end
+
+        symbol = symbol or build
+    end
+
+    if build == nil or symbol == nil then
+        return
+    end
+
+    if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+        print("Classic Main Menu Mod - Puppet Tool | "..
+        "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
+    end
+
+    self.animstate:OverrideSymbol("swap_object", build, symbol)
 
     self.animstate:Show("ARM_carry")
     self.animstate:Hide("ARM_normal")
 end
 
 function SkinsPuppetClassic:SetTorso(torso)
-    if torso ~= "" and not self.has_body then
-        if torso == "torso_amulets" then
-            local symbol = math.random() <= 0.5 and "purpleamulet" or "blueamulet"
-
-            self.animstate:OverrideSymbol("swap_body", torso, symbol)
-        else
-            self.animstate:OverrideSymbol("swap_body", torso, "swap_body")
-        end
+    if self.has_body or self.is_halloween_costume or torso == nil or torso == "" then
+        return
     end
+
+    local build
+    local symbol
+
+    if type(torso) == "string" then
+        build = torso
+        symbol = "swap_body"
+    else
+        build = torso.build
+        symbol = torso.symbol
+
+        if torso.symbols ~= nil and #torso.symbols > 0 then
+            symbol = torso.symbols[math.random(#torso.symbols)]
+        end
+
+        symbol = symbol or "swap_body"
+    end
+
+    if build == nil then
+        return
+    end
+
+    if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+        print("Classic Main Menu Mod - Puppet Torso | "..
+        "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
+    end
+
+    self.animstate:OverrideSymbol("swap_body", build, symbol)
 end
 
 function SkinsPuppetClassic:SetHat(hat)
-    if hat ~= "" and not self.has_base then
-        self.animstate:OverrideSymbol("swap_hat", hat, "swap_hat")
+    if self.has_base or hat == nil or hat == "" or self.is_halloween_costume then
+        return
+    end
 
+    local build
+    local symbol
+    local opentop = false
+
+    if type(hat) == "string" then
+        build = hat
+        symbol = "swap_hat"
+    else
+        build = hat.build
+        symbol = hat.symbol
+        opentop = hat.opentop == true
+
+        if hat.symbols ~= nil and #hat.symbols > 0 then
+            symbol = hat.symbols[math.random(#hat.symbols)]
+        end
+
+        symbol = symbol or "swap_hat"
+    end
+
+    if build == nil then
+        return
+    end
+
+    if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+        print("Classic Main Menu Mod - Puppet Hat | "..
+        "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
+    end
+
+    self.animstate:OverrideSymbol("swap_hat", build, symbol)
+
+    if opentop then
+        self.animstate:Show("HAT")
+        self.animstate:Hide("HAIR_HAT")
+        self.animstate:Show("HAIR_NOHAT")
+        self.animstate:Show("HAIR")
+
+        self.animstate:Show("HEAD")
+        self.animstate:Hide("HEAD_HAT")
+        self.animstate:Hide("HEAD_HAT_NOHELM")
+        self.animstate:Hide("HEAD_HAT_HELM")
+    else
         self.animstate:Show("HAT")
         self.animstate:Show("HAIR_HAT")
         self.animstate:Hide("HAIR_NOHAT")
@@ -147,12 +269,16 @@ end
 function SkinsPuppetClassic:DebugAnim(anim, source)
     self.last_debug_anim = anim
 
-    print("Classic Main Menu Mod - Character: "..tostring(self.character)..
-    " | Animation: "..tostring(anim).." | Source: "..tostring(source))
+    if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+        print("Classic Main Menu Mod - Character: "..tostring(self.character)..
+        " | Animation: "..tostring(anim).." | Source: "..tostring(source))
+    end
 end
 
 function SkinsPuppetClassic:ForceAnim(anim, loop)
-    print("Classic Main Menu Mod - Forcing animation: "..tostring(anim))
+    if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+        print("Classic Main Menu Mod - Forcing animation: "..tostring(anim))
+    end
 
     self:DoEmote(anim, loop == true, true)
 end
@@ -161,8 +287,10 @@ local _DoEmote = SkinsPuppet.DoEmote
 function SkinsPuppetClassic:DoEmote(emote, loop, force, do_push, ...)
     self.last_debug_anim = emote
 
-    print("Classic Main Menu Mod - Character: "..tostring(self.character)..
-    " | Animation: "..tostring(emote).." | Loop: "..tostring(loop).. " | Bank: "..tostring(self.currentanimbank))
+    if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+        print("Classic Main Menu Mod - Character: "..tostring(self.character)..
+        " | Animation: "..tostring(emote).." | Loop: "..tostring(loop).. " | Bank: "..tostring(self.currentanimbank))
+    end
 
     return _DoEmote(self, emote, loop, force, do_push, ...)
 end
@@ -171,17 +299,22 @@ function SkinsPuppetClassic:DoIdleEmote()
     if math.random() < 0.50 then -- Use custom emotes half of the time.
         local anim = weighted_random_choice(anims)
 
-        print("Classic Main Menu Mod - Selected: Custom Emote")
+        if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+            print("Classic Main Menu Mod - Selected: Custom Emote")
+        end
 
         self:DoEmote(anim, false, true)
     else
-        print("Classic Main Menu Mod - Selected: Idle Emote")
+        if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
+            print("Classic Main Menu Mod - Selected: Idle Emote")
+        end
 
         SkinsPuppet.DoIdleEmote(self)
     end
 end
 
 function SkinsPuppetClassic:StartAnimUpdate()
+    self.anim_update_enabled = true
     self:StartUpdating()
 end
 
@@ -191,16 +324,42 @@ end
 
 function SkinsPuppetClassic:OnGainFocus()
     local _base = self._base
-
     self._base = Button._base
 
     Button.OnGainFocus(self)
     self._base = _base
 
-    if self.enable_idle_emotes and self.animstate:IsCurrentAnimation("idle_loop") then
-        self:_ResetIdleEmoteTimer()
-        self:DoIdleEmote()
+    if self.name ~= nil then
+        self.name:Show()
     end
+end
+
+function SkinsPuppetClassic:OnLoseFocus()
+    local _base = self._base
+    self._base = Button._base
+
+    Button.OnLoseFocus(self)
+    self._base = _base
+
+    if self.name ~= nil then
+        self.name:Hide()
+    end
+end
+
+function SkinsPuppetClassic:OnControl(control, down)
+    local handled = Button.OnControl(self, control, down)
+
+    if handled and not self.down then
+        if self.netid ~= nil then
+            TheNet:ViewNetProfile(self.netid)
+        end
+
+        if self.anim_update_enabled then
+            self:StartUpdating()
+        end
+    end
+
+    return handled
 end
 
 return SkinsPuppetClassic
