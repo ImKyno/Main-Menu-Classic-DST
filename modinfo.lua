@@ -117,6 +117,48 @@ local STRINGS =
             },
         },
 
+        MISC_PORTAL_STYLE =
+        {
+            NAME =
+            {
+                "Portal Style - Misc",
+                pt  = "Estilo do Portal - Misc",
+            },
+
+            HOVER =
+            {
+                "Choose the Portal style to be shown.",
+                pt  = "Escolha o estilo do Portal a ser exibido.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                MAXWELL =
+                {
+                    "Jury-Rigged",
+                    pt  = "Jury-Rigged",
+
+                    DESCRIPTION =
+                    {
+                        "Portal style will be set to Jury-Rigged.",
+                        pt = "A aparência do portal será a do Jury-Rigged.",
+                    },
+                },
+
+                CHARLIE =
+                {
+                    "Florid Postern",
+                    pt  = "Florid Postern",
+
+                    DESCRIPTION =
+                    {
+                        "Portal style will be set to Florid Postern.",
+                        pt = "A aparência do portal será a do Florid Postern.",
+                    },
+                },
+            },
+        },
+
         MISC_SHOW_MOTD =
         {
             NAME =
@@ -128,7 +170,7 @@ local STRINGS =
             HOVER =
             {
                 "Choose if the Message of the Day (MOTD) should be shown.",
-                pt  = "Escolha se a Mensagem do Dia (MDD) deve ser mostrada.",
+                pt  = "Escolha se a Mensagem do Dia (MDD) deve ser exibida.",
             },
 
             HOVER_OPTIONS =
@@ -136,13 +178,13 @@ local STRINGS =
                 DISABLED =
                 {
                     "Message of the Day (MOTD) will not be shown.",
-                    pt  = "A Mensagem do Dia (MDD) não será mostrada.",
+                    pt  = "A Mensagem do Dia (MDD) não será exibida.",
                 },
 
                 ENABLED =
                 {
                     "Message of the Day (MOTD) will be shown.",
-                    pt  = "A Mensagem do Dia (MDD) será mostrada.",
+                    pt  = "A Mensagem do Dia (MDD) será exibida.",
                 },
             },
         },
@@ -158,7 +200,7 @@ local STRINGS =
             HOVER =
             {
                 "Choose if the Current Update should be shown.",
-                pt  = "Escolha se a Atualização Atual deve ser mostrada.",
+                pt  = "Escolha se a Atualização Atual deve ser exibida.",
             },
 
             HOVER_OPTIONS =
@@ -166,13 +208,13 @@ local STRINGS =
                 DISABLED =
                 {
                     "Current Update will not be shown.",
-                    pt  = "A Atualização Atual não será mostrada.",
+                    pt  = "A Atualização Atual não será exibida.",
                 },
 
                 ENABLED =
                 {
                     "Current Update will be shown.",
-                    pt  = "A Atualização Atual será mostrada.",
+                    pt  = "A Atualização Atual será exibida.",
                 },
             },
         },
@@ -255,6 +297,22 @@ local function GetGeneralOptions()
         }
     }
 
+    local MISC_PORTAL_STYLE_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.NAME)
+    local MISC_PORTAL_STYLE_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER)
+    local MISC_PORTAL_STYLE_OPTIONS     =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.MAXWELL),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.MAXWELL.DESCRIPTION),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.CHARLIE),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.CHARLIE.DESCRIPTION),
+            data                        = true
+        },
+    }
+
     local MISC_SHOW_MOTD_LABEL          = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.NAME)
     local MISC_SHOW_MOTD_HOVER          = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER)
     local MISC_SHOW_MOTD_OPTIONS        =
@@ -312,6 +370,13 @@ local function GetGeneralOptions()
             hover                       = SEPARATOR_HOVER,
             options                     = NONE_OPTIONS,
             default                     = false
+        },
+        {
+            name                        = "MISC_PORTAL_STYLE",
+            label                       = MISC_PORTAL_STYLE_LABEL,
+            hover                       = MISC_PORTAL_STYLE_HOVER,
+            options                     = MISC_PORTAL_STYLE_OPTIONS,
+            default                     = true
         },
         {
             name                        = "MISC_SHOW_MOTD",

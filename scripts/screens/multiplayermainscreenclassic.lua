@@ -49,20 +49,28 @@ local function PickTwo(choices, no_dupe)
     end
 
     local first = math.random(#choices)
-    local second = math.random(#choices - 1)
+    local second_candidates = {}
 
-    if second >= first then
-        second = second + 1
-    end
+    for i, choice in ipairs(choices) do
+        if i ~= first then
+            local first_key = type(choices[first]) == "table" and choices[first].prefab or choices[first]
+            local choice_key = type(choice) == "table" and choice.prefab or choice
 
-    if no_dupe and choices[first].name == choices[second].name then
-        for i, choice in ipairs(choices) do
-            if i ~= first and choice.name ~= choices[first].name then
-                second = i
-                break
+            if not no_dupe or choice_key ~= first_key then
+                table.insert(second_candidates, i)
             end
         end
     end
+
+    if #second_candidates == 0 then
+        for i = 1, #choices do
+            if i ~= first then
+                table.insert(second_candidates, i)
+            end
+        end
+    end
+
+    local second = second_candidates[math.random(#second_candidates)]
 
     return { choices[first], choices[second] }
 end
@@ -120,6 +128,11 @@ function MultiplayerMainScreen:DoInit()
 
     self.bg = self.portal_root:AddChild(TEMPLATES_CLASSIC.AnimatedPortalBackground())
     self.fg = self.portal_root:AddChild(TEMPLATES_CLASSIC.AnimatedPortalForeground())
+
+    if not TUNING.CMM_OPTIONS.MISC_PORTAL_STYLE then
+        self.bg.anim_root.portal:GetAnimState():SetBank("portal_scene_classic")
+        self.bg.anim_root.portal:GetAnimState():SetBuild("portal_scene_classic")
+    end
 
     self.fixed_root = self:AddChild(Widget("root"))
 
@@ -253,11 +266,29 @@ function MultiplayerMainScreen:UpdatePuppets()
 
     local total_characters = self.player_history or {}
     local players = {}
+    local used_prefabs = {}
+    local available_players = {}
 
-    if #total_characters >= 2 then
-        players = PickTwo(total_characters, true)
-    elseif #total_characters == 1 then
-        players[1] = total_characters[1]
+    for _, player in ipairs(total_characters) do
+        if player.prefab ~= nil
+            and table.contains(DST_CHARACTERLIST, player.prefab)
+            and not used_prefabs[player.prefab] then
+
+            table.insert(available_players, player)
+            used_prefabs[player.prefab] = true
+        end
+    end
+
+    used_prefabs = {}
+
+    -- Randomly select up to two different characters from player history.
+    while #players < #self.puppets and #available_players > 0 do
+        local index = math.random(#available_players)
+        local player = table.remove(available_players, index)
+
+        table.insert(players, player)
+
+        used_prefabs[player.prefab] = true
     end
 
     local halloween_baseskins =
@@ -282,14 +313,34 @@ function MultiplayerMainScreen:UpdatePuppets()
         wanda        = "wanda_bishop",
     }
 
+    local puppet_prefabs = {}
+
     for i, puppet in ipairs(self.puppets) do
         local player = players[i]
 
         puppet:Hide()
 
         if IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS) then
-            local data = player ~= nil and table.contains(DST_CHARACTERLIST, player.prefab) and player
-            or { prefab = DST_CHARACTERLIST[math.random(#DST_CHARACTERLIST)], name = "" }
+            local data = player
+
+            -- If there is no valid player, choose a character not used by the other puppet.
+            if data == nil then
+                local available_characters = {}
+
+                for _, prefab in ipairs(DST_CHARACTERLIST) do
+                    if not puppet_prefabs[prefab] then
+                        table.insert(available_characters, prefab)
+                    end
+                end
+
+                if #available_characters == 0 then
+                    available_characters = DST_CHARACTERLIST
+                end
+
+                data = { prefab = available_characters[math.random(#available_characters)], name = "" }
+            end
+
+            puppet_prefabs[data.prefab] = true
 
             data.base_skin = halloween_baseskins[data.prefab]
             data.body_skin = nil

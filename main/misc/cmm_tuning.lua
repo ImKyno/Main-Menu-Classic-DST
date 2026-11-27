@@ -3,9 +3,10 @@ local require  = _G.require
 
 TUNING.CMM_OPTIONS =
 {
-    REDUX_ANIMS      = GetModConfigData("REDUX_ANIMS"),
-    MISC_SHOW_MOTD   = GetModConfigData("MISC_SHOW_MOTD"),
-    MISC_SHOW_UPDATE = GetModConfigData("MISC_SHOW_UPDATE"),
+    REDUX_ANIMS       = GetModConfigData("REDUX_ANIMS"),
+    MISC_PORTAL_STYLE = GetModConfigData("MISC_PORTAL_STYLE"),
+    MISC_SHOW_MOTD    = GetModConfigData("MISC_SHOW_MOTD"),
+    MISC_SHOW_UPDATE  = GetModConfigData("MISC_SHOW_UPDATE"),
 }
 
 TUNING.CMM_MAINSCREEN =
