@@ -86,6 +86,36 @@ local STRINGS =
                 },
             },
         },
+
+        REDUX_ANIMS =
+        {
+            NAME =
+            {
+                "Character - New Animations",
+                pt  = "Personagem - Novas Animações",
+            },
+
+            HOVER =
+            {
+                "Choose if the characters can play new idle animations.",
+                pt  = "Escolhe se os personagens podem tocar novas animações.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                DISABLED =
+                {
+                    "Characters can only play classic animations.",
+                    pt  = "Personagens só podem tocar animações clássicas.",
+                },
+
+                ENABLED =
+                {
+                    "Characters can play new animations alongside the classic ones.",
+                    pt  = "Personagens podem tocar animações novas além das clássicas.",
+                },
+            },
+        },
     },
 }
 
@@ -103,3 +133,90 @@ client_only_mod              = true
 
 icon                         = "ModiconCMM.tex"
 icon_atlas                   = "ModiconCMM.xml"
+
+local SEPARATOR_LABEL   = "- - - - - - - - - - - - - -"
+local SEPARATOR_HOVER   = "- - - - - - - - - - - - - -"
+
+-- What the fuck ipairs is not available in here (?)
+local function AddConfigurationOptions(target, options)
+    local i = 1
+    local count = #target
+
+    while options[i] ~= nil do
+        count = count + 1
+        target[count] = options[i]
+        i = i + 1
+    end
+end
+
+local function GetNoneOptions()
+    return
+    {
+        {
+            description = "",
+            data        = false,
+        }
+    }
+end
+
+local function GetYesNoOptions()
+    return
+    {
+        {
+            description = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            data        = false,
+        },
+        {
+            description = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            data        = true,
+        },
+    }
+end
+
+local function GetGeneralOptions()
+    local NONE_OPTIONS                  = GetNoneOptions()
+
+    local GENERAL_LABEL                 = ChooseTranslationTable(STRINGS.SETTINGS.GENERAL.NAME)
+    local GENERAL_HOVER                 = ChooseTranslationTable(STRINGS.SETTINGS.GENERAL.HOVER)
+
+    local REDUX_ANIMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.NAME)
+    local REDUX_ANIMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER)
+    local REDUX_ANIMS_OPTIONS           =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.ENABLED),
+            data                        = true
+        }
+    }
+
+    return
+    {
+        --[[
+        {
+            name                        = "GENERAL",
+            label                       = GENERAL_LABEL,
+            hover                       = GENERAL_HOVER,
+            options                     = NONE_OPTIONS,
+            default                     = false
+        },
+        ]]--
+
+        {
+            name                        = "REDUX_ANIMS",
+            label                       = REDUX_ANIMS_LABEL,
+            hover                       = REDUX_ANIMS_HOVER,
+            options                     = REDUX_ANIMS_OPTIONS,
+            default                     = true
+        },
+    }
+end
+
+configuration_options = {}
+
+AddConfigurationOptions(configuration_options, GetGeneralOptions())
