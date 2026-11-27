@@ -367,7 +367,7 @@ TUNING.CMM_MAINSCREEN =
         "hat_moon_mushroom",
         "hat_scrap_monocle",
         "hat_scrap",
-        "hat_bat_bosscorpse",
+     -- "hat_bat_bosscorpse",
         "hat_mask_charlie_boss",
 
         {

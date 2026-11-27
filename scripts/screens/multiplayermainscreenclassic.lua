@@ -448,7 +448,7 @@ function MultiplayerMainScreen:UpdatePuppets()
             puppet:SetTorso(PickUniqueItem(available_torsos, used_torsos))
         end
 
-        if math.random() < 0.50 then
+        if not puppet.is_halloween_costume and math.random() < 0.50 then
             puppet:SetHat(PickUniqueItem(available_hats, used_hats))
         end
 

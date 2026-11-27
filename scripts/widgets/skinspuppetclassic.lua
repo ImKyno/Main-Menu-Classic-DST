@@ -86,7 +86,6 @@ function SkinsPuppetClassic:InitSkins(player_data)
     self.has_base = false
     self.is_halloween_costume = false
 
-    self.animstate:ClearOverrideSymbol("swap_hat")
     self.animstate:ClearOverrideSymbol("swap_body")
 
     if player_data then
@@ -136,6 +135,20 @@ function SkinsPuppetClassic:InitSkins(player_data)
             print("Classic Main Menu Mod - InitSkins received nil player_data.")
         end
     end
+
+    self:ResetHat()
+end
+
+function SkinsPuppetClassic:ResetHat()
+    self.animstate:ClearOverrideSymbol("swap_hat")
+    self.animstate:Hide("HAT")
+    self.animstate:Hide("HAIR_HAT")
+    self.animstate:Show("HAIR_NOHAT")
+    self.animstate:Show("HAIR")
+    self.animstate:Show("HEAD")
+    self.animstate:Hide("HEAD_HAT")
+    self.animstate:Hide("HEAD_HAT_NOHELM")
+    self.animstate:Hide("HEAD_HAT_HELM")
 end
 
 function SkinsPuppetClassic:SetTool(tool)
@@ -168,6 +181,9 @@ function SkinsPuppetClassic:SetTool(tool)
         print("Classic Main Menu Mod - Puppet Tool | "..
         "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
     end
+
+    self.pending_tool_override = nil
+    self.tool_override = { build = build, symbol = symbol }
 
     self.animstate:OverrideSymbol("swap_object", build, symbol)
 
@@ -295,6 +311,17 @@ function SkinsPuppetClassic:DoEmote(emote, loop, force, do_push, ...)
     return _DoEmote(self, emote, loop, force, do_push, ...)
 end
 
+local _RemoveEquipped = SkinsPuppet.RemoveEquipped
+function SkinsPuppetClassic:RemoveEquipped()
+    local tool_override = self.item_equip and self.tool_override
+
+    _RemoveEquipped(self)
+
+    if tool_override then
+        self.pending_tool_override = tool_override
+    end
+end
+
 function SkinsPuppetClassic:DoIdleEmote()
     if math.random() < 0.50 then -- Use custom emotes half of the time.
         local anim = weighted_random_choice(anims)
@@ -320,6 +347,16 @@ end
 
 function SkinsPuppetClassic:OnUpdate(dt)
     self:EmoteUpdate(dt)
+
+    local tool_override = self.pending_tool_override
+    if tool_override ~= nil and not self.animstate:IsCurrentAnimation("item_in") then
+        self.animstate:OverrideSymbol("swap_object", tool_override.build, tool_override.symbol)
+
+        self.animstate:Show("ARM_carry")
+        self.animstate:Hide("ARM_normal")
+
+        self.pending_tool_override = nil
+    end
 end
 
 function SkinsPuppetClassic:OnGainFocus()
