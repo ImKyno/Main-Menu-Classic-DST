@@ -1,4 +1,6 @@
 local SkinGifts                = require("skin_gifts")
+local UpdatesClassic           = require("cmm_updatesclassic")
+local MOTDsClassic             = require("cmm_motdsclassic")
 local PopupDialogScreen        = require("screens/redux/popupdialog")
 local FestivalEventScreen      = require("screens/redux/festivaleventscreen")
 local ModsScreen               = require("screens/redux/modsscreen")
@@ -11,6 +13,10 @@ local ServerSlotScreen         = require("screens/redux/serverslotscreen")
 local ThankYouPopup            = require("screens/thankyoupopup")
 local ItemBoxOpenerPopup       = require("screens/redux/itemboxopenerpopup")
 local PurchasePackScreen       = require("screens/redux/purchasepackscreen")
+local EmailSignupScreen        = require("screens/emailsignupscreen")
+local CreditsScreen            = require("screens/creditsscreen")
+local MovieDialog              = require("screens/moviedialog")
+local RedeemDialog             = require("screens/redeemdialog")
 local Screen                   = require("widgets/screen")
 local Button                   = require("widgets/button")
 local Menu                     = require("widgets/menu")
@@ -19,13 +25,21 @@ local Image                    = require("widgets/image")
 local Widget                   = require("widgets/widget")
 local FriendsManager           = require("widgets/friendsmanager")
 local OnlineStatus             = require("widgets/onlinestatus")
+local CountdownBetaClassic     = require("widgets/countdownbetaclassic")
 local SkinsPuppetClassic       = require("widgets/skinspuppetclassic")
+local MOTDClassic              = require("widgets/motdclassic")
+local TEMPLATES_CLASSIC        = require("widgets/templates")
 local TEMPLATES                = require("widgets/redux/templates")
-local CLASSIC_TEMPLATES        = require("widgets/templates")
 
 local SHOW_DST_DEBUG_HOST_JOIN = BRANCH == "dev"
 local SHOW_QUICKJOIN           = false
 local IS_DEV_BUILD             = BRANCH == "dev"
+
+local function OnMovieDone()
+    TheFrontEnd:GetSound():PlaySound(FE_MUSIC, "FEMusic")
+    TheFrontEnd:GetSound():PlaySound("dontstarve/together_FE/portal_idle_vines", "FEPortalSFX")
+    TheFrontEnd:Fade(FADE_IN, 2)
+end
 
 local function PickTwo(choices, no_dupe)
     if #choices == 0 then
@@ -104,8 +118,8 @@ end
 function MultiplayerMainScreen:DoInit()
     self.portal_root = self:AddChild(Widget("portal_root"))
 
-    self.bg = self.portal_root:AddChild(CLASSIC_TEMPLATES.AnimatedPortalBackground())
-    self.fg = self.portal_root:AddChild(CLASSIC_TEMPLATES.AnimatedPortalForeground())
+    self.bg = self.portal_root:AddChild(TEMPLATES_CLASSIC.AnimatedPortalBackground())
+    self.fg = self.portal_root:AddChild(TEMPLATES_CLASSIC.AnimatedPortalForeground())
 
     self.fixed_root = self:AddChild(Widget("root"))
 
@@ -113,7 +127,7 @@ function MultiplayerMainScreen:DoInit()
     self.fixed_root:SetHAnchor(ANCHOR_MIDDLE)
     self.fixed_root:SetScaleMode(SCALEMODE_PROPORTIONAL)
 
-    self.menu_bg = self.fixed_root:AddChild(CLASSIC_TEMPLATES.LeftGradient())
+    self.menu_bg = self.fixed_root:AddChild(TEMPLATES_CLASSIC.LeftGradient())
 
     self.build_number = TEMPLATES.AddBuildString(self.fixed_root,
     {
@@ -129,12 +143,31 @@ function MultiplayerMainScreen:DoInit()
     if IsFestivalEventActive(FESTIVAL_EVENTS.LAVAARENA) then
         self.logo = self.fixed_root:AddChild(Image("images/lavaarena_frontend.xml", "title.tex"))
         self.logo:SetScale(.6)
-        self.logo:SetPosition( -RESOLUTION_X / 2 + 180, 5)
+        self.logo:SetPosition(-RESOLUTION_X / 2 + 180, 5)
     else
         self.logo = self.fixed_root:AddChild(Image("images/frontscreen.xml", "title.tex"))
         self.logo:SetScale(.32)
         self.logo:SetPosition(-RESOLUTION_X / 2 + 165, 195)
         self.logo:SetTint(unpack(FRONTEND_TITLE_COLOUR))
+    end
+
+    if TUNING.CMM_OPTIONS.MISC_SHOW_MOTD then
+        self.motd = self.fixed_root:AddChild(MOTDClassic(self, MOTDsClassic.KLEI_SHOP))
+
+        self.motd:SetScale(.75, .75)
+        self.motd:SetPosition(-RESOLUTION_X / 2 + 1098, 200)
+    end
+
+    if TUNING.CMM_OPTIONS.MISC_SHOW_UPDATE then
+        self.beta_countdown = self.fixed_root:AddChild(CountdownBetaClassic(self, UpdatesClassic.CURSED_CONFRONTATION_2))
+
+        self.beta_countdown:SetScale(.9)
+        self.beta_countdown:SetPosition(-RESOLUTION_X / 2 + 1100, -230)
+    end
+
+    if TUNING.CMM_OPTIONS.MISC_SHOW_MOTD or TUNING.CMM_OPTIONS.MISC_SHOW_UPDATE then
+        self.right_gradient = self.fixed_root:AddChild(TEMPLATES_CLASSIC.RightGradient())
+        self.right_gradient:MoveToBack()
     end
 
     self:MakeMainMenu()
@@ -597,6 +630,57 @@ function MultiplayerMainScreen:Quit()
     }))
 end
 
+function MultiplayerMainScreen:OnMovieButton()
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+
+    TheFrontEnd:GetSound():KillSound("FEMusic")
+    TheFrontEnd:GetSound():KillSound("FEPortalSFX")
+
+    self.menu:Disable()
+
+    if self.debug_menu ~= nil then
+        self.debug_menu:Disable()
+    end
+
+    TheFrontEnd:Fade(FADE_OUT, SCREEN_FADE_TIME, function()
+        TheFrontEnd:PushScreen(MovieDialog("movies/intro.ogv", OnMovieDone))
+        TheFrontEnd:Fade(FADE_IN, SCREEN_FADE_TIME)
+
+        self:Hide()
+    end)
+end
+
+function MultiplayerMainScreen:OnNewsletterButton()
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+
+    TheFrontEnd:PushScreen(EmailSignupScreen())
+end
+
+function MultiplayerMainScreen:OnCreditsButton()
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+
+    TheFrontEnd:GetSound():KillSound("FEMusic")
+    TheFrontEnd:GetSound():KillSound("FEPortalSFX")
+
+    self.menu:Disable()
+
+    if self.debug_menu then
+        self.debug_menu:Disable()
+    end
+
+    TheFrontEnd:Fade(FADE_OUT, SCREEN_FADE_TIME, function()
+        TheFrontEnd:PushScreen(CreditsScreen())
+        TheFrontEnd:Fade(FADE_IN, SCREEN_FADE_TIME)
+
+        self:Hide()
+    end)
+end
+
+function MultiplayerMainScreen:OnRedeemButton()
+    self.last_focus_widget = TheFrontEnd:GetFocusWidget()
+    TheFrontEnd:PushScreen(RedeemDialog())
+end
+
 function MultiplayerMainScreen:OnHostButton()
     ShardSaveGameIndex:LoadSlotEnabledServerMods()
 
@@ -752,28 +836,28 @@ function MultiplayerMainScreen:MakeSubMenu()
 
     if IsSteam() or IsRail() then
         if not IsLinux() and not IsSteamDeck() then
-            table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "folder.tex", STRINGS.UI.MAINSCREEN.SAVE_LOCATION, false, true, function() TheSim:OpenDocumentsFolder() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "folder.tex", STRINGS.UI.MAINSCREEN.SAVE_LOCATION, false, true, function() TheSim:OpenDocumentsFolder() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
         end
 
         if TheFrontEnd:GetAccountManager():HasSteamTicket() then
             local online = TheNet:IsOnlineMode() and not TheFrontEnd:GetIsOfflineMode()
 
             if online then
-                table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "redeem.tex", STRINGS.UI.MAINSCREEN.REDEEM, false, true, function() self:OnRedeemButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "redeem.tex", STRINGS.UI.MAINSCREEN.REDEEM, false, true, function() self:OnRedeemButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
             end
 
-            table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "profile.tex", STRINGS.UI.SERVERCREATIONSCREEN.MANAGE_ACCOUNT, false, true, function() TheFrontEnd:GetAccountManager():VisitAccountPage() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "profile.tex", STRINGS.UI.SERVERCREATIONSCREEN.MANAGE_ACCOUNT, false, true, function() TheFrontEnd:GetAccountManager():VisitAccountPage() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
         end
 
-        table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "movie.tex", STRINGS.UI.MAINSCREEN.MOVIE, false, true, function() self:OnMovieButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+        table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "movie.tex", STRINGS.UI.MAINSCREEN.MOVIE, false, true, function() self:OnMovieButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
 
         if not IsRail() then
-            table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "credits.tex", STRINGS.UI.MAINSCREEN.CREDITS, false, true, function() self:OnCreditsButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
-            table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "forums.tex", STRINGS.UI.MAINSCREEN.FORUM, false, true, function() VisitURL("https://kleiforums.com/forums/forum/73-dont-starve-together/") end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
-            table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "more_games.tex", STRINGS.UI.MAINSCREEN.MOREGAMES, false, true, function() VisitURL("https://store.steampowered.com/search/?developer=Klei%20Entertainment") end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "credits.tex",    STRINGS.UI.MAINSCREEN.CREDITS,   false, true, function() self:OnCreditsButton()                                                                   end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "forums.tex",     STRINGS.UI.MAINSCREEN.FORUM,     false, true, function() VisitURL("https://kleiforums.com/forums/forum/73-dont-starve-together/", false)          end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "more_games.tex", STRINGS.UI.MAINSCREEN.MOREGAMES, false, true, function() VisitURL("https://store.steampowered.com/search/?developer=Klei%20Entertainment", false) end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
         end
 
-        table.insert(submenuitems, { widget = CLASSIC_TEMPLATES.IconButton("images/button_icons.xml", "newsletter.tex", STRINGS.UI.MAINSCREEN.NOTIFY, false, true, function() self:EmailSignup() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+        table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "newsletter.tex", STRINGS.UI.MAINSCREEN.NOTIFY, false, true, function() self:OnNewsletterButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
     end
 
     self.submenu = self.fixed_root:AddChild(Menu(submenuitems, 75, true))

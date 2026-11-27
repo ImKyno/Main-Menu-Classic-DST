@@ -61,6 +61,7 @@ local SkinsPuppetClassic = Class(SkinsPuppet, function(self, character, colour, 
     end
 
     self:SetCharacter(self.character)
+    self:SetClickable(false)
 
     self.anim:SetScale(unpack(scale))
 
