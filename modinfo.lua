@@ -132,6 +132,27 @@ local STRINGS =
             },
         },
 
+        REDUX_AMOUNT =
+        {
+            NAME =
+            {
+                "Display Amount - Character",
+                pt  = "Quantidade - Personagem",
+            },
+
+            HOVER =
+            {
+                "Choose how many characters to be displayed, up to 18 and the number available.",
+                pt  = "Escolha quantos personagens exibir, até 18 e limitado aos disponíveis.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                " Characters will displayed.",
+                pt = " Personagens serão exibidos.",
+            },
+        },
+
         MISC_PORTAL_STYLE =
         {
             NAME =
@@ -142,7 +163,7 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose the Portal style to be shown.",
+                "Choose the Portal style to be displayed.",
                 pt  = "Escolha o estilo do Portal a ser exibido.",
             },
 
@@ -184,7 +205,7 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the Message of the Day (MOTD) should be shown.",
+                "Choose if the Message of the Day (MOTD) should be displayed.",
                 pt  = "Escolha se a Mensagem do Dia (MDD) deve ser exibida.",
             },
 
@@ -192,13 +213,13 @@ local STRINGS =
             {
                 DISABLED =
                 {
-                    "Message of the Day (MOTD) will not be shown.",
+                    "Message of the Day (MOTD) will not be displayed.",
                     pt  = "A Mensagem do Dia (MDD) não será exibida.",
                 },
 
                 ENABLED =
                 {
-                    "Message of the Day (MOTD) will be shown.",
+                    "Message of the Day (MOTD) will be displayed.",
                     pt  = "A Mensagem do Dia (MDD) será exibida.",
                 },
             },
@@ -214,7 +235,7 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the Current Update should be shown.",
+                "Choose if the Current Update should be displayed.",
                 pt  = "Escolha se a Atualização Atual deve ser exibida.",
             },
 
@@ -222,14 +243,74 @@ local STRINGS =
             {
                 DISABLED =
                 {
-                    "Current Update will not be shown.",
+                    "Current Update will not be displayed.",
                     pt  = "A Atualização Atual não será exibida.",
                 },
 
                 ENABLED =
                 {
-                    "Current Update will be shown.",
+                    "Current Update will be displayed.",
                     pt  = "A Atualização Atual será exibida.",
+                },
+            },
+        },
+
+        MISC_SHOW_SUBMENU =
+        {
+            NAME =
+            {
+                "Show Submenu Buttons - Misc",
+                pt  = "Mostrar Botões do Submenu - Misc",
+            },
+
+            HOVER =
+            {
+                "Choose if the Submenu Buttons at the bottom right corner should be displayed.",
+                pt  = "Escolha se os Botões do Submenu no canto inferior direito devem ser exibidos.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                DISABLED =
+                {
+                    "Submenu Buttons will not be displayed.",
+                    pt  = "Os botões do Submenu não serão exibidos.",
+                },
+
+                ENABLED =
+                {
+                    "Submenu Buttons will be displayed.",
+                    pt  = "Os botões do Submenu serão exibidos.",
+                },
+            },
+        },
+
+        MISC_SHOW_RELEASE =
+        {
+            NAME =
+            {
+                "Show Version Code - Misc",
+                pt  = "Mostrar Código da Versão - Misc",
+            },
+
+            HOVER =
+            {
+                "Choose if the Version Code at the bottom left corner should be displayed.",
+                pt  = "Escolha se o Código da Versão no canto inferior esquerdo deve ser exibido.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                DISABLED =
+                {
+                    "Version Code will not be displayed.",
+                    pt  = "O Código da Versão não será exibido.",
+                },
+
+                ENABLED =
+                {
+                    "Version Code will be displayed.",
+                    pt  = "O Código da Versão será exibido.",
                 },
             },
         },
@@ -323,6 +404,23 @@ local function GetGeneralOptions()
     local SEPARATOR_LABEL               = "- - - - - - - - - - - - - -"
     local SEPARATOR_HOVER               = "- - - - - - - - - - - - - -"
 
+    local REDUX_AMOUNT_LABEL            = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.NAME)
+    local REDUX_AMOUNT_HOVER            = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.HOVER)
+    local REDUX_AMOUNT_OPTIONS          = {}
+    local REDUX_AMOUNT_DESCRIPTION      = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18" }
+    local REDUX_AMOUNT_HOVER_OPTIONS    = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.HOVER_OPTIONS)
+
+    for index = 1, 17 do
+        local count = index + 1
+
+        REDUX_AMOUNT_OPTIONS[index]     =
+        {
+            description                 = REDUX_AMOUNT_DESCRIPTION[index],
+            hover                       = REDUX_AMOUNT_DESCRIPTION[index]..REDUX_AMOUNT_HOVER_OPTIONS,
+            data                        = count,
+        }
+    end
+
     local REDUX_ANIMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.NAME)
     local REDUX_ANIMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER)
     local REDUX_ANIMS_OPTIONS           =
@@ -403,6 +501,38 @@ local function GetGeneralOptions()
         }
     }
 
+    local MISC_SHOW_SUBMENU_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.NAME)
+    local MISC_SHOW_SUBMENU_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER)
+    local MISC_SHOW_SUBMENU_OPTIONS     =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER_OPTIONS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER_OPTIONS.ENABLED),
+            data                        = true
+        }
+    }
+
+    local MISC_SHOW_RELEASE_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.NAME)
+    local MISC_SHOW_RELEASE_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER)
+    local MISC_SHOW_RELEASE_OPTIONS     =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER_OPTIONS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER_OPTIONS.ENABLED),
+            data                        = true
+        }
+    }
+
     local MISC_SHOW_DEBUG_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.NAME)
     local MISC_SHOW_DEBUG_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER)
     local MISC_SHOW_DEBUG_OPTIONS       =
@@ -421,6 +551,13 @@ local function GetGeneralOptions()
 
     return
     {
+        {
+            name                        = "REDUX_AMOUNT",
+            label                       = REDUX_AMOUNT_LABEL,
+            hover                       = REDUX_AMOUNT_HOVER,
+            options                     = REDUX_AMOUNT_OPTIONS,
+            default                     = 2
+        },
         {
             name                        = "REDUX_ANIMS",
             label                       = REDUX_ANIMS_LABEL,
@@ -461,6 +598,20 @@ local function GetGeneralOptions()
             label                       = MISC_SHOW_UPDATE_LABEL,
             hover                       = MISC_SHOW_UPDATE_HOVER,
             options                     = MISC_SHOW_UPDATE_OPTIONS,
+            default                     = true
+        },
+        {
+            name                        = "MISC_SHOW_SUBMENU",
+            label                       = MISC_SHOW_SUBMENU_LABEL,
+            hover                       = MISC_SHOW_SUBMENU_HOVER,
+            options                     = MISC_SHOW_SUBMENU_OPTIONS,
+            default                     = true
+        },
+        {
+            name                        = "MISC_SHOW_RELEASE",
+            label                       = MISC_SHOW_RELEASE_LABEL,
+            hover                       = MISC_SHOW_RELEASE_HOVER,
+            options                     = MISC_SHOW_RELEASE_OPTIONS,
             default                     = true
         },
         {

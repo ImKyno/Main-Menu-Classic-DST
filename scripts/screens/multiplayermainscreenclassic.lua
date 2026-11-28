@@ -36,7 +36,8 @@ local SHOW_DST_DEBUG_HOST_JOIN = BRANCH == "dev"
 local SHOW_QUICKJOIN           = false
 local IS_DEV_BUILD             = BRANCH == "dev"
 
-local TEST_PUPPETS_ENABLED     = false
+local MAX_PUPPET_COUNT         = 18
+local TEST_PUPPETS_ENABLED     = true
 
 -- Testing Puppets!
 -- Skin fields use registered skin IDs. Items accept build strings or { build = build, symbol = symbol }.
@@ -90,38 +91,77 @@ local function OnMovieDone()
     TheFrontEnd:Fade(FADE_IN, 2)
 end
 
-local function PickTwo(choices, no_dupe)
-    if #choices == 0 then
-        return {}
-    elseif #choices == 1 then
-        return { choices[1] }
+-- Taken from adai's mod to show more than 2 puppets at once.
+-- https://steamcommunity.com/sharedfiles/filedetails/?id=1131497597
+local function PickN(choices, count)
+    local candidates = {}
+
+    for _, choice in ipairs(choices) do
+        table.insert(candidates, choice)
     end
 
-    local first = math.random(#choices)
-    local second_candidates = {}
+    local selected = {}
 
-    for i, choice in ipairs(choices) do
-        if i ~= first then
-            local first_key = type(choices[first]) == "table" and choices[first].prefab or choices[first]
-            local choice_key = type(choice) == "table" and choice.prefab or choice
-
-            if not no_dupe or choice_key ~= first_key then
-                table.insert(second_candidates, i)
-            end
-        end
+    for i = 1, math.min(count, #candidates) do
+        selected[i] = table.remove(candidates, math.random(#candidates))
     end
 
-    if #second_candidates == 0 then
-        for i = 1, #choices do
-            if i ~= first then
-                table.insert(second_candidates, i)
-            end
-        end
+    return selected
+end
+
+local function GetPuppetData(count)
+    local puppet_data = {}
+
+    if count == 2 then
+        return
+        {
+            { endpos = { x = 95, y = -260 }, endscale = .52 },
+            { flip = true, endpos = { x = -30, y = -275 }, endscale = .6 },
+        }
     end
 
-    local second = second_candidates[math.random(#second_candidates)]
+    local sequence_x = { 6, 7, 5, 8, 4, 9, 3, 10, 2, 11, 1, 12 }
+    local sequence_y = { 1, 1, 6, 6, 12, 12, 16, 16, 23, 19, 28, 24 }
 
-    return { choices[first], choices[second] }
+    local original_row_limit = 12
+    local original_row_count = math.min(count, original_row_limit)
+
+    local width = 70 * (1 + .75 * (original_row_limit - original_row_count) / (original_row_limit - 3))
+    local offset = original_row_count % 2 == 1 and width / 2 or 0
+
+    for i = 1, original_row_count do
+        puppet_data[i] =
+        {
+            flip = i % 2 == 0,
+
+            endpos =
+            {
+                x = width * (sequence_x[i] - original_row_limit / 2 - .25) + offset,
+                y = -238 - sequence_y[i],
+            },
+
+            endscale = .45,
+        }
+    end
+
+    local front_row_count = count - original_row_count
+
+    for i = 1, front_row_count do
+        puppet_data[original_row_count + i] =
+        {
+            flip = i % 2 == 0,
+
+            endpos =
+            {
+                x = (i - (front_row_count + 1) / 2) * 140,
+                y = -286 - (i % 2) * 4,
+            },
+
+            endscale = .42,
+        }
+    end
+
+    return puppet_data
 end
 
 local function GetAvailableItems(items, character)
@@ -231,16 +271,18 @@ function MultiplayerMainScreen:DoInit()
 
     self.menu_bg = self.fixed_root:AddChild(TEMPLATES_CLASSIC.LeftGradient())
 
-    self.build_number = TEMPLATES.AddBuildString(self.fixed_root,
-    {
-        x      = -RESOLUTION_X * .5 + 180,
-        y      = -RESOLUTION_Y * .5 + 40,
-        size   = 18,
-        align  = ANCHOR_LEFT,
-        w      = 250,
-        h      = 45,
-        colour = UICOLOURS.GOLD_UNIMPORTANT
-    })
+    if TUNING.CMM_OPTIONS.MISC_SHOW_RELEASE then
+        self.build_number = TEMPLATES.AddBuildString(self.fixed_root,
+        {
+            x      = -RESOLUTION_X * .5 + 180,
+            y      = -RESOLUTION_Y * .5 + 40,
+            size   = 18,
+            align  = ANCHOR_LEFT,
+            w      = 250,
+            h      = 45,
+            colour = UICOLOURS.GOLD_UNIMPORTANT
+        })
+    end
 
     if IsFestivalEventActive(FESTIVAL_EVENTS.LAVAARENA) then
         self.logo = self.fixed_root:AddChild(Image("images/lavaarena_frontend.xml", "title.tex"))
@@ -297,27 +339,34 @@ function MultiplayerMainScreen:DoInit()
     end
 
     local characters
+    local puppet_count
 
     if TEST_PUPPETS_ENABLED then
-        assert(#TEST_PUPPETS == 2, "TEST_PUPPETS must contain exactly two entries.")
+        assert(#TEST_PUPPETS > 0 and #TEST_PUPPETS <= MAX_PUPPET_COUNT,
+            "TEST_PUPPETS must contain between one and the maximum puppet count.")
 
         characters = {}
+        local test_prefabs = {}
 
         for i, test_puppet in ipairs(TEST_PUPPETS) do
             assert(type(test_puppet.prefab) == "string" and test_puppet.prefab ~= "", "Each test puppet must define a prefab.")
+            assert(not test_prefabs[test_puppet.prefab], "TEST_PUPPETS cannot contain duplicate prefabs.")
 
+            test_prefabs[test_puppet.prefab] = true
             CMMRegisterPuppetCharacter(test_puppet.prefab)
             characters[i] = test_puppet.prefab
         end
+
+        puppet_count = #characters
     else
-        characters = PickTwo(CMMGetPuppetCharacters(), true)
+        local available_characters = CMMGetPuppetCharacters()
+        local requested_count = math.floor(tonumber(TUNING.CMM_OPTIONS.REDUX_AMOUNT) or 2)
+
+        puppet_count = math.min(MAX_PUPPET_COUNT, math.max(2, requested_count), #available_characters)
+        characters = PickN(available_characters, puppet_count)
     end
 
-    local puppet_data =
-    {
-        { endpos = { x = 95, y = -260 }, endscale = .52 },
-        { flip = true, endpos = { x = -30, y = -275 }, endscale = .6 },
-    }
+    local puppet_data = GetPuppetData(puppet_count)
 
     self.puppets = {}
 
@@ -330,9 +379,11 @@ function MultiplayerMainScreen:DoInit()
         self.puppets[i]:StartAnimUpdate()
         self.puppets[i]:SetPosition(data.endpos.x, data.endpos.y, 0)
 
+        self.puppets[i].name:SetPosition(0, 190)
+
         self.puppets[i].shadow = self.puppets[i]:AddChild(Image("images/frontend.xml", "char_shadow.tex"))
 
-        self.puppets[i].shadow:SetPosition(-6, -5)
+        self.puppets[i].shadow:SetPosition(0, -5)
         self.puppets[i].shadow:SetScale(.3)
         self.puppets[i].shadow:MoveToBack()
     end
@@ -345,12 +396,14 @@ function MultiplayerMainScreen:DoInit()
 end
 
 function MultiplayerMainScreen:DoFocusHookups()
-    self.submenu:SetFocusChangeDir(MOVE_UP, self.menu.items[1])
+    if self.submenu ~= nil then
+        self.submenu:SetFocusChangeDir(MOVE_UP, self.menu.items[1])
 
-    self.menu:SetFocusChangeDir(MOVE_DOWN, self.submenu)
-    self.menu:SetFocusChangeDir(MOVE_RIGHT, self.submenu)
+        self.menu:SetFocusChangeDir(MOVE_DOWN, self.submenu)
+        self.menu:SetFocusChangeDir(MOVE_RIGHT, self.submenu)
 
-    self.submenu:SetFocusChangeDir(MOVE_LEFT, self.menu)
+        self.submenu:SetFocusChangeDir(MOVE_LEFT, self.menu)
+    end
 
     if self.debug_menu then
         self.menu:SetFocusChangeDir(MOVE_UP, self.debug_menu, -1)
@@ -427,7 +480,7 @@ function MultiplayerMainScreen:UpdatePuppets()
 
     used_prefabs = {}
 
-    -- Randomly select up to two different characters from player history.
+    -- Randomly select distinct characters from player history for the available puppet slots.
     while #players < #self.puppets and #available_players > 0 do
         local index = math.random(#available_players)
         local player = table.remove(available_players, index)
@@ -459,41 +512,25 @@ function MultiplayerMainScreen:UpdatePuppets()
         wanda        = "wanda_bishop",
     }
 
-    local puppet_prefabs = {}
+    local puppet_prefabs = used_prefabs
     local hallowed_nights = IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS)
 
     if not TEST_PUPPETS_ENABLED and not hallowed_nights then
-        local available_mod_characters = {}
         local available_characters = {}
 
         for _, prefab in ipairs(puppet_characters) do
             if not used_prefabs[prefab] then
                 table.insert(available_characters, prefab)
-
-                if not table.contains(DST_CHARACTERLIST, prefab) then
-                    table.insert(available_mod_characters, prefab)
-                end
             end
         end
 
         for i = 1, #self.puppets do
             if players[i] == nil then
-                local candidates = #available_mod_characters > 0
-                    and available_mod_characters
-                    or available_characters
-
-                if #candidates > 0 then
-                    local prefab = table.remove(candidates, math.random(#candidates))
+                if #available_characters > 0 then
+                    local prefab = table.remove(available_characters, math.random(#available_characters))
 
                     players[i] = { prefab = prefab, name = "" }
                     used_prefabs[prefab] = true
-
-                    for j = #available_characters, 1, -1 do
-                        if available_characters[j] == prefab then
-                            table.remove(available_characters, j)
-                            break
-                        end
-                    end
                 end
             end
         end
@@ -1124,43 +1161,45 @@ function MultiplayerMainScreen:MakeMainMenu()
 end
 
 function MultiplayerMainScreen:MakeSubMenu()
-    local submenuitems = {}
+    if TUNING.CMM_OPTIONS.MISC_SHOW_SUBMENU then
+        local submenuitems = {}
 
-    if IsSteam() or IsRail() then
-        if not IsLinux() and not IsSteamDeck() then
-            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "folder.tex", STRINGS.UI.MAINSCREEN.SAVE_LOCATION, false, true, function() TheSim:OpenDocumentsFolder() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
-        end
-
-        if TheFrontEnd:GetAccountManager():HasSteamTicket() then
-            local online = TheNet:IsOnlineMode() and not TheFrontEnd:GetIsOfflineMode()
-
-            if online then
-                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "redeem.tex", STRINGS.UI.MAINSCREEN.REDEEM, false, true, function() self:OnRedeemButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+        if IsSteam() or IsRail() then
+            if not IsLinux() and not IsSteamDeck() then
+                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "folder.tex", STRINGS.UI.MAINSCREEN.SAVE_LOCATION, false, true, function() TheSim:OpenDocumentsFolder() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
             end
 
-            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "profile.tex", STRINGS.UI.SERVERCREATIONSCREEN.MANAGE_ACCOUNT, false, true, function() TheFrontEnd:GetAccountManager():VisitAccountPage() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            if TheFrontEnd:GetAccountManager():HasSteamTicket() then
+                local online = TheNet:IsOnlineMode() and not TheFrontEnd:GetIsOfflineMode()
+
+                if online then
+                    table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "redeem.tex", STRINGS.UI.MAINSCREEN.REDEEM, false, true, function() self:OnRedeemButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+                end
+
+                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "profile.tex", STRINGS.UI.SERVERCREATIONSCREEN.MANAGE_ACCOUNT, false, true, function() TheFrontEnd:GetAccountManager():VisitAccountPage() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            end
+
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "movie.tex", STRINGS.UI.MAINSCREEN.MOVIE, false, true, function() self:OnMovieButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+
+            if not IsRail() then
+                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "credits.tex",    STRINGS.UI.MAINSCREEN.CREDITS,   false, true, function() self:OnCreditsButton()                                                                   end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "forums.tex",     STRINGS.UI.MAINSCREEN.FORUM,     false, true, function() VisitURL("https://kleiforums.com/forums/forum/73-dont-starve-together/", false)          end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+                table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "more_games.tex", STRINGS.UI.MAINSCREEN.MOREGAMES, false, true, function() VisitURL("https://store.steampowered.com/search/?developer=Klei%20Entertainment", false) end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+            end
+
+            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "newsletter.tex", STRINGS.UI.MAINSCREEN.NOTIFY, false, true, function() self:OnNewsletterButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
         end
 
-        table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "movie.tex", STRINGS.UI.MAINSCREEN.MOVIE, false, true, function() self:OnMovieButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+        self.submenu = self.fixed_root:AddChild(Menu(submenuitems, 75, true))
 
-        if not IsRail() then
-            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "credits.tex",    STRINGS.UI.MAINSCREEN.CREDITS,   false, true, function() self:OnCreditsButton()                                                                   end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
-            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "forums.tex",     STRINGS.UI.MAINSCREEN.FORUM,     false, true, function() VisitURL("https://kleiforums.com/forums/forum/73-dont-starve-together/", false)          end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
-            table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "more_games.tex", STRINGS.UI.MAINSCREEN.MOREGAMES, false, true, function() VisitURL("https://store.steampowered.com/search/?developer=Klei%20Entertainment", false) end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+        if TheInput:ControllerAttached() then
+            self.submenu:SetPosition(RESOLUTION_X * .5 - (#submenuitems * 52), -(RESOLUTION_Y * .53) + 80, 0)
+        else
+            self.submenu:SetPosition(RESOLUTION_X * .5 - (#submenuitems * 52), -(RESOLUTION_Y * .53) + 77, 0)
         end
 
-        table.insert(submenuitems, { widget = TEMPLATES_CLASSIC.IconButton("images/button_icons.xml", "newsletter.tex", STRINGS.UI.MAINSCREEN.NOTIFY, false, true, function() self:OnNewsletterButton() end, { font = NEWFONT_OUTLINE, focus_colour = { 1, 1, 1, 1 } }) })
+        self.submenu:SetScale(.7)
     end
-
-    self.submenu = self.fixed_root:AddChild(Menu(submenuitems, 75, true))
-
-    if TheInput:ControllerAttached() then
-        self.submenu:SetPosition(RESOLUTION_X * .5 - (#submenuitems * 52), -(RESOLUTION_Y * .53) + 80, 0)
-    else
-        self.submenu:SetPosition(RESOLUTION_X * .5 - (#submenuitems * 52), -(RESOLUTION_Y * .53) + 77, 0)
-    end
-
-    self.submenu:SetScale(.7)
 end
 
 function MultiplayerMainScreen:OnBecomeActive()

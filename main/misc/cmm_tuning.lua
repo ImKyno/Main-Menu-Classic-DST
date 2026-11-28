@@ -3,11 +3,14 @@ local require  = _G.require
 
 TUNING.CMM_OPTIONS =
 {
+    REDUX_AMOUNT      = GetModConfigData("REDUX_AMOUNT") or 2,
     REDUX_ANIMS       = GetModConfigData("REDUX_ANIMS"),
     REDUX_ITEMS       = GetModConfigData("REDUX_ITEMS"),
     MISC_PORTAL_STYLE = GetModConfigData("MISC_PORTAL_STYLE"),
     MISC_SHOW_MOTD    = GetModConfigData("MISC_SHOW_MOTD"),
     MISC_SHOW_UPDATE  = GetModConfigData("MISC_SHOW_UPDATE"),
+    MISC_SHOW_SUBMENU = GetModConfigData("MISC_SHOW_SUBMENU"),
+    MISC_SHOW_RELEASE = GetModConfigData("MISC_SHOW_RELEASE"),
     MISC_SHOW_DEBUG   = GetModConfigData("MISC_SHOW_DEBUG"),
 }
 
