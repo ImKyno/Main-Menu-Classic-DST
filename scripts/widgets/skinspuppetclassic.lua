@@ -1,8 +1,9 @@
 -- Edited SkinsAndEquipmentPuppet to fit our needs with some new flavors.
 -- But always trying to maintain original aspects of it!
-local Text        = require("widgets/text")
-local Button      = require("widgets/button")
-local SkinsPuppet = require("widgets/skinspuppet")
+local ModPuppetsClassic = require("cmm_puppetsclassic")
+local Text              = require("widgets/text")
+local Button            = require("widgets/button")
+local SkinsPuppet       = require("widgets/skinspuppet")
 
 local anims =
 {
@@ -42,7 +43,7 @@ if TUNING.CMM_OPTIONS.REDUX_ANIMS then
 end
 
 local function VerifyCharacter(character)
-    for _, prefab in ipairs(DST_CHARACTERLIST) do
+    for _, prefab in ipairs(CMMGetPuppetCharacters()) do
         if prefab == character then
             return true
         end
@@ -51,13 +52,71 @@ local function VerifyCharacter(character)
     return false
 end
 
+local function ClearToolSpecialRender(animstate)
+    animstate:ClearOverrideSymbol("swap_object")
+    animstate:ClearOverrideSymbol("lantern_overlay")
+    animstate:ClearOverrideSymbol("swap_shield")
+
+    animstate:Hide("LANTERN_OVERLAY")
+    animstate:Hide("lantern_overlay")
+
+    animstate:ShowSymbol("swap_object")
+end
+
+local function ApplyToolOverride(self, tool_override)
+    local animstate = self.animstate
+    local render = tool_override.render
+
+    if render == "swap_shield" then
+        animstate:OverrideSymbol("lantern_overlay", tool_override.build, tool_override.symbol)
+
+        animstate:HideSymbol("swap_object")
+
+        animstate:Show("lantern_overlay")
+        animstate:Show("LANTERN_OVERLAY")
+    elseif render == "wathgrithr_shield" then
+        animstate:HideSymbol("swap_object")
+        animstate:OverrideSymbol("lantern_overlay", tool_override.build, tool_override.symbol)
+        animstate:OverrideSymbol("swap_shield", tool_override.build, tool_override.symbol)
+        animstate:Show("lantern_overlay")
+    else
+        animstate:OverrideSymbol("swap_object", tool_override.build, tool_override.symbol)
+
+        if render == "swap_lantern" then
+            animstate:OverrideSymbol("lantern_overlay", tool_override.build, tool_override.overlay)
+            animstate:Show("lantern_overlay")
+            animstate:Show("LANTERN_OVERLAY")
+        end
+    end
+
+    animstate:Show("ARM_carry")
+    animstate:Hide("ARM_normal")
+end
+
+local function HideToolOverrideForIdle(self)
+    local animstate = self.animstate
+    local render = self.tool_override and self.tool_override.render
+
+    if render == "swap_shield" or render == "wathgrithr_shield" or render == "swap_lantern" then
+        animstate:ClearOverrideSymbol("lantern_overlay")
+        animstate:ClearOverrideSymbol("swap_shield")
+        animstate:Hide("LANTERN_OVERLAY")
+        animstate:Hide("lantern_overlay")
+    end
+
+    if render == "swap_shield" or render == "wathgrithr_shield" then
+        animstate:ShowSymbol("swap_object")
+    end
+end
+
 local SkinsPuppetClassic = Class(SkinsPuppet, function(self, character, colour, scale)
     SkinsPuppet._ctor(self)
 
     if VerifyCharacter(character) then
         self.character = character
     else
-        self.character = DST_CHARACTERLIST[math.random(#DST_CHARACTERLIST)]
+        local characters = CMMGetPuppetCharacters()
+        self.character = characters[math.random(#characters)]
     end
 
     self:SetCharacter(self.character)
@@ -158,6 +217,8 @@ function SkinsPuppetClassic:SetTool(tool)
 
     local build
     local symbol
+    local render
+    local overlay
 
     if type(tool) == "string" then
         build = tool
@@ -171,6 +232,23 @@ function SkinsPuppetClassic:SetTool(tool)
         end
 
         symbol = symbol or build
+        render = tool.render
+        overlay = tool.overlay
+    end
+
+    if render == nil then
+        if build == "swap_eye_shield" then
+            render = "swap_shield"
+        elseif build == "swap_wathgrithr_shield" then
+            render = "wathgrithr_shield"
+        elseif build == "swap_lantern" then
+            render = "swap_lantern"
+            overlay = overlay or "lantern_overlay"
+        end
+    end
+
+    if render == "swap_lantern" then
+        overlay = overlay or "lantern_overlay"
     end
 
     if build == nil or symbol == nil then
@@ -182,13 +260,12 @@ function SkinsPuppetClassic:SetTool(tool)
         "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
     end
 
+    ClearToolSpecialRender(self.animstate)
+
     self.pending_tool_override = nil
-    self.tool_override = { build = build, symbol = symbol }
+    self.tool_override = { build = build, symbol = symbol, render = render, overlay = overlay }
 
-    self.animstate:OverrideSymbol("swap_object", build, symbol)
-
-    self.animstate:Show("ARM_carry")
-    self.animstate:Hide("ARM_normal")
+    ApplyToolOverride(self, self.tool_override)
 end
 
 function SkinsPuppetClassic:SetTorso(torso)
@@ -303,6 +380,10 @@ local _DoEmote = SkinsPuppet.DoEmote
 function SkinsPuppetClassic:DoEmote(emote, loop, force, do_push, ...)
     self.last_debug_anim = emote
 
+    if self.item_equip and do_push then
+        HideToolOverrideForIdle(self)
+    end
+
     if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
         print("Classic Main Menu Mod - Character: "..tostring(self.character)..
         " | Animation: "..tostring(emote).." | Loop: "..tostring(loop).. " | Bank: "..tostring(self.currentanimbank))
@@ -324,7 +405,17 @@ end
 
 function SkinsPuppetClassic:DoIdleEmote()
     if math.random() < 0.50 then -- Use custom emotes half of the time.
-        local anim = weighted_random_choice(anims)
+        local anim
+
+        if self.character == "wes" then
+            if TUNING.CMM_OPTIONS.REDUX_ANIMS and math.random() < 0.50 then
+                anim = "mime"..tostring(math.random(1, 13))
+            else
+                anim = weighted_random_choice(anims)
+            end
+        else
+            anim = weighted_random_choice(anims)
+        end
 
         if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
             print("Classic Main Menu Mod - Selected: Custom Emote")
@@ -350,10 +441,7 @@ function SkinsPuppetClassic:OnUpdate(dt)
 
     local tool_override = self.pending_tool_override
     if tool_override ~= nil and not self.animstate:IsCurrentAnimation("item_in") then
-        self.animstate:OverrideSymbol("swap_object", tool_override.build, tool_override.symbol)
-
-        self.animstate:Show("ARM_carry")
-        self.animstate:Hide("ARM_normal")
+        ApplyToolOverride(self, tool_override)
 
         self.pending_tool_override = nil
     end

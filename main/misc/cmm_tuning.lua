@@ -100,21 +100,18 @@ TUNING.CMM_MAINSCREEN =
         "swap_wateringcan",
         "swap_pitchfork",
         "swap_premiumwateringcan",
-        "swap_diviningrod",
+     -- "swap_diviningrod",
         "swap_tornado_stick",
         "swap_fishingrod_ocean",
         "swap_glassaxe",
         "swap_compass",
         "swap_oar_monkey",
-        "swap_lantern",
         "swap_nightmaresword",
         "swap_parasol",
         "swap_rabbitkingspear",
         "swap_waterballoon",
         "swap_chum_pouch",
         "swap_goldenpitchfork",
-        "swap_bullkelproot",
-
         {
             build      = "swap_staffs",
             symbols    = { "swap_greenstaff", "swap_bluestaff", "swap_bluestaff2", "swap_bluestaff3", "swap_opalstaff", "swap_orangestaff", "swap_purplestaff", "swap_yellowstaff" },
@@ -128,8 +125,15 @@ TUNING.CMM_MAINSCREEN =
             symbol     = "swap_fence_rotator",
         },
         {
+            build      = "swap_lantern",
+            symbol     = "swap_lantern",
+            render     = "swap_lantern",
+            overlay    = "lantern_overlay",
+        },
+        {
             build      = "swap_eye_shield",
             symbol     = "swap_shield",
+            render     = "swap_shield",
         },
         {
             build      = "swap_houndstooth_blowpipe",
@@ -140,11 +144,11 @@ TUNING.CMM_MAINSCREEN =
             symbol     = "swap_gnarwailhorn",
         },
         {
-            build      = "thulecitebugnet",
-            symbol     = "swap_object",
+            build      = "swap_bullkelproot",
+            symbol     = "swap_whip",
         },
         {
-            build      = "gestalt_cage",
+            build      = "thulecitebugnet",
             symbol     = "swap_object",
         },
         {
@@ -289,6 +293,7 @@ TUNING.CMM_MAINSCREEN =
         {
             build      = "swap_wathgrithr_shield",
             symbol     = "swap_shield",
+            render     = "wathgrithr_shield",
             characters = { "wathgrithr" },
         },
         {
@@ -315,9 +320,40 @@ TUNING.CMM_MAINSCREEN =
 
     REDUX_TORSO_LIST =
     {
+        "armor_grass",
+        "armor_sanity",
+        "armor_slurper",
+        "armor_trunkvest_summer",
+        "armor_carrotlure",
+        "armor_dreadstone",
+        "armor_marble",
+        "armor_onemanband",
+        "armor_skeleton",
+        "armor_rocky",
+        "armor_slurtleshell",
+        "swap_backpack",
+        "swap_icepack",
+        "swap_krampus_sack",
+        "swap_piggyback",
+        "seedpouch",
+        "torso_rain",
+        "torso_reflective",
+
         {
-            build     = "torso_amulets",
-            symbols   = { "greenamulet", "orangeamulet", "redamulet", "yellowamulet" },
+            build      = "torso_amulets",
+            symbols    = { "greenamulet", "orangeamulet", "redamulet", "yellowamulet" },
+        },
+        {
+            build      = "candybag",
+            condition  = _G.IsSpecialEventActive(_G.SPECIAL_EVENTS.HALLOWED_NIGHTS),
+        },
+        {
+            build      = "balloonvest",
+            characters = { "wes" },
+        },
+        {
+            build      = "armor_bramble",
+            characters = { "wormwood" },
         },
     },
 
@@ -424,5 +460,12 @@ TUNING.CMM_MAINSCREEN =
             build      = "hat_walter",
             characters = { "walter" },
         },
+    },
+
+    -- Extra builds needed for some characters like Wes.
+    BUILD_LIST =
+    {
+        "player_mime",
+        "player_mime2",
     },
 }

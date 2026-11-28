@@ -1,6 +1,7 @@
 local SkinGifts                = require("skin_gifts")
 local UpdatesClassic           = require("cmm_updatesclassic")
 local MOTDsClassic             = require("cmm_motdsclassic")
+local ModPuppetsClassic        = require("cmm_puppetsclassic")
 local PopupDialogScreen        = require("screens/redux/popupdialog")
 local FestivalEventScreen      = require("screens/redux/festivaleventscreen")
 local ModsScreen               = require("screens/redux/modsscreen")
@@ -34,6 +35,54 @@ local TEMPLATES                = require("widgets/redux/templates")
 local SHOW_DST_DEBUG_HOST_JOIN = BRANCH == "dev"
 local SHOW_QUICKJOIN           = false
 local IS_DEV_BUILD             = BRANCH == "dev"
+
+local TEST_PUPPETS_ENABLED     = false
+
+-- Testing Puppets!
+-- Skin fields use registered skin IDs. Items accept build strings or { build = build, symbol = symbol }.
+local TEST_PUPPETS =
+{
+    {
+        prefab        = "willow",
+        name          = "Willow",
+
+        skin          =
+        {
+            base_skin = nil,
+            body_skin = nil,
+            hand_skin = nil,
+            legs_skin = nil,
+            feet_skin = nil,
+        },
+
+        items         =
+        {
+            tool      = nil,
+            torso     = nil,
+            hat       = nil,
+        },
+    },
+    {
+        prefab        = "wilson",
+        name          = "Wilson",
+
+        skin          =
+        {
+            base_skin = nil,
+            body_skin = nil,
+            hand_skin = nil,
+            legs_skin = nil,
+            feet_skin = nil,
+        },
+
+        items         =
+        {
+            tool      = nil,
+            torso     = nil,
+            hat       = nil,
+        },
+    },
+}
 
 local function OnMovieDone()
     TheFrontEnd:GetSound():PlaySound(FE_MUSIC, "FEMusic")
@@ -115,6 +164,7 @@ local MultiplayerMainScreen = Class(Screen, function(self, prev_screen, profile,
 
     PostProcessor:SetColourCubeData(0, "images/colour_cubes/day05_cc.tex", "images/colour_cubes/dusk03_cc.tex")
     PostProcessor:SetColourCubeLerp(0, 0.05)
+
     TheSim:SetVisualAmbientColour(0.6, 0.6, 0.6)
 
     self.profile = profile
@@ -235,7 +285,33 @@ function MultiplayerMainScreen:DoInit()
         end
     end
 
-    local characters = PickTwo(DST_CHARACTERLIST, true)
+    if IsSpecialEventActive(SPECIAL_EVENTS.WINTERS_FEAST) then
+        self.snowfall = self:AddChild(TEMPLATES_CLASSIC.Snowfall(-.97 * RESOLUTION_Y, .15, 5, 20))
+        self.snowfall:SetVAnchor(ANCHOR_TOP)
+        self.snowfall:SetHAnchor(ANCHOR_MIDDLE)
+        self.snowfall:SetScaleMode(SCALEMODE_PROPORTIONAL)
+
+        if self.fg ~= nil then
+            self.fg.snowfall = self.snowfall
+        end
+    end
+
+    local characters
+
+    if TEST_PUPPETS_ENABLED then
+        assert(#TEST_PUPPETS == 2, "TEST_PUPPETS must contain exactly two entries.")
+
+        characters = {}
+
+        for i, test_puppet in ipairs(TEST_PUPPETS) do
+            assert(type(test_puppet.prefab) == "string" and test_puppet.prefab ~= "", "Each test puppet must define a prefab.")
+
+            CMMRegisterPuppetCharacter(test_puppet.prefab)
+            characters[i] = test_puppet.prefab
+        end
+    else
+        characters = PickTwo(CMMGetPuppetCharacters(), true)
+    end
 
     local puppet_data =
     {
@@ -337,10 +413,11 @@ function MultiplayerMainScreen:UpdatePuppets()
     local players = {}
     local used_prefabs = {}
     local available_players = {}
+    local puppet_characters = CMMGetPuppetCharacters()
 
     for _, player in ipairs(total_characters) do
         if player.prefab ~= nil
-            and table.contains(DST_CHARACTERLIST, player.prefab)
+            and table.contains(puppet_characters, player.prefab)
             and not used_prefabs[player.prefab] then
 
             table.insert(available_players, player)
@@ -385,71 +462,132 @@ function MultiplayerMainScreen:UpdatePuppets()
     local puppet_prefabs = {}
     local hallowed_nights = IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS)
 
+    if not TEST_PUPPETS_ENABLED and not hallowed_nights then
+        local available_mod_characters = {}
+        local available_characters = {}
+
+        for _, prefab in ipairs(puppet_characters) do
+            if not used_prefabs[prefab] then
+                table.insert(available_characters, prefab)
+
+                if not table.contains(DST_CHARACTERLIST, prefab) then
+                    table.insert(available_mod_characters, prefab)
+                end
+            end
+        end
+
+        for i = 1, #self.puppets do
+            if players[i] == nil then
+                local candidates = #available_mod_characters > 0
+                    and available_mod_characters
+                    or available_characters
+
+                if #candidates > 0 then
+                    local prefab = table.remove(candidates, math.random(#candidates))
+
+                    players[i] = { prefab = prefab, name = "" }
+                    used_prefabs[prefab] = true
+
+                    for j = #available_characters, 1, -1 do
+                        if available_characters[j] == prefab then
+                            table.remove(available_characters, j)
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     for i, puppet in ipairs(self.puppets) do
-        local player = players[i]
-        local use_halloween_skin = hallowed_nights and player ~= nil
-        and halloween_baseskins[player.prefab] ~= nil and math.random() < 0.30
+        local test_puppet = TEST_PUPPETS_ENABLED and TEST_PUPPETS[i] or nil
 
         puppet:Hide()
 
-        if player ~= nil and not use_halloween_skin then
-            puppet:InitSkins(player)
-        elseif hallowed_nights then
-            local data
+        if TEST_PUPPETS_ENABLED then
+            assert(test_puppet ~= nil, "TEST_PUPPETS must contain an entry for each puppet")
 
-            if player ~= nil then
-                data = { prefab = player.prefab, name = player.name, netid = player.netid }
-            else
-                -- If there is no valid player, choose a character not used by the other puppet.
-                local available_characters = {}
+            local skin = test_puppet.skin or {}
+            local items = test_puppet.items or {}
 
-                for _, prefab in ipairs(DST_CHARACTERLIST) do
-                    if not puppet_prefabs[prefab] and halloween_baseskins[prefab] ~= nil then
-                        table.insert(available_characters, prefab)
-                    end
-                end
+            puppet:InitSkins(
+            {
+                prefab    = test_puppet.prefab,
+                name      = test_puppet.name,
+                base_skin = skin.base_skin,
+                body_skin = skin.body_skin,
+                hand_skin = skin.hand_skin,
+                legs_skin = skin.legs_skin,
+                feet_skin = skin.feet_skin,
+            })
 
-                if #available_characters == 0 then
-                    for prefab in pairs(halloween_baseskins) do
-                        table.insert(available_characters, prefab)
-                    end
-                end
+            puppet:SetTool(items.tool)
+            puppet:SetTorso(items.torso)
+            puppet:SetHat(items.hat)
+        else
+            local player = players[i]
+            local use_halloween_skin = hallowed_nights and player ~= nil
+            and halloween_baseskins[player.prefab] ~= nil and math.random() < 0.30
 
-                data = { prefab = available_characters[math.random(#available_characters)], name = "" }
-            end
-
-            puppet_prefabs[data.prefab] = true
-
-            data.base_skin = halloween_baseskins[data.prefab]
-            if data.base_skin ~= nil then
-                data.body_skin = nil
-                data.hand_skin = nil
-                data.legs_skin = nil
-                data.feet_skin = nil
-
-                puppet:InitSkins(data)
-                puppet.is_halloween_costume = true
-            elseif player ~= nil then
+            if player ~= nil and not use_halloween_skin then
                 puppet:InitSkins(player)
+            elseif hallowed_nights then
+                local data
+
+                if player ~= nil then
+                    data = { prefab = player.prefab, name = player.name, netid = player.netid }
+                else
+                    -- If there is no valid player, choose a character not used by the other puppet.
+                    local available_characters = {}
+
+                    for _, prefab in ipairs(DST_CHARACTERLIST) do
+                        if not puppet_prefabs[prefab] and halloween_baseskins[prefab] ~= nil then
+                            table.insert(available_characters, prefab)
+                        end
+                    end
+
+                    if #available_characters == 0 then
+                        for prefab in pairs(halloween_baseskins) do
+                            table.insert(available_characters, prefab)
+                        end
+                    end
+
+                    data = { prefab = available_characters[math.random(#available_characters)], name = "" }
+                end
+
+                puppet_prefabs[data.prefab] = true
+
+                data.base_skin = halloween_baseskins[data.prefab]
+                if data.base_skin ~= nil then
+                    data.body_skin = nil
+                    data.hand_skin = nil
+                    data.legs_skin = nil
+                    data.feet_skin = nil
+
+                    puppet:InitSkins(data)
+                    puppet.is_halloween_costume = true
+                elseif player ~= nil then
+                    puppet:InitSkins(player)
+                end
             end
-        end
 
-        local character = puppet.character
+            local character = puppet.character
 
-        local available_tools  = GetAvailableItems(tools, character)
-        local available_torsos = GetAvailableItems(torsos, character)
-        local available_hats   = GetAvailableItems(hats, character)
+            local available_tools  = GetAvailableItems(tools, character)
+            local available_torsos = GetAvailableItems(torsos, character)
+            local available_hats   = GetAvailableItems(hats, character)
 
-        if math.random() < 0.50 then
-            puppet:SetTool(PickUniqueItem(available_tools, used_tools))
-        end
+            if math.random() < 0.50 then
+                puppet:SetTool(PickUniqueItem(available_tools, used_tools))
+            end
 
-        if math.random() < 0.50 then
-            puppet:SetTorso(PickUniqueItem(available_torsos, used_torsos))
-        end
+            if math.random() < 0.50 then
+                puppet:SetTorso(PickUniqueItem(available_torsos, used_torsos))
+            end
 
-        if not puppet.is_halloween_costume and math.random() < 0.50 then
-            puppet:SetHat(PickUniqueItem(available_hats, used_hats))
+            if not puppet.is_halloween_costume and math.random() < 0.50 then
+                puppet:SetHat(PickUniqueItem(available_hats, used_hats))
+            end
         end
 
         local alpha = -30 * FRAMES - (i - 1) * 45 * FRAMES
@@ -499,6 +637,10 @@ function MultiplayerMainScreen:OnShow()
 
     self:UpdatePuppets()
 
+    if self.snowfall ~= nil then
+        self.snowfall:StartSnowfall()
+    end
+
     if not self.portal_sound_playing then
         TheFrontEnd:GetSound():PlaySound("dontstarve/together_FE/portal_idle_vines", "FEPortalSFX")
 
@@ -521,6 +663,10 @@ function MultiplayerMainScreen:OnHide()
         end
 
         puppet:Hide()
+    end
+
+    if self.snowfall ~= nil then
+        self.snowfall:StopSnowfall()
     end
 end
 
