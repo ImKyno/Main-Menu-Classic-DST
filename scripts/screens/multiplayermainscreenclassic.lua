@@ -36,8 +36,8 @@ local SHOW_DST_DEBUG_HOST_JOIN = BRANCH == "dev"
 local SHOW_QUICKJOIN           = false
 local IS_DEV_BUILD             = BRANCH == "dev"
 
-local MAX_PUPPET_COUNT         = 18
-local TEST_PUPPETS_ENABLED     = true
+local MAX_PUPPET_COUNT         = 18 -- Only increase this if Klei ever add new characters!
+local TEST_PUPPETS_ENABLED     = false
 
 -- Testing Puppets!
 -- Skin fields use registered skin IDs. Items accept build strings or { build = build, symbol = symbol }.
@@ -342,22 +342,36 @@ function MultiplayerMainScreen:DoInit()
     local puppet_count
 
     if TEST_PUPPETS_ENABLED then
-        assert(#TEST_PUPPETS > 0 and #TEST_PUPPETS <= MAX_PUPPET_COUNT,
-            "TEST_PUPPETS must contain between one and the maximum puppet count.")
+        assert(#TEST_PUPPETS > 0 and #TEST_PUPPETS <= MAX_PUPPET_COUNT, "TEST_PUPPETS must contain between one and the maximum puppet count.")
 
         characters = {}
+
+        local active_test_puppets = {}
         local test_prefabs = {}
 
-        for i, test_puppet in ipairs(TEST_PUPPETS) do
+        for _, test_puppet in ipairs(TEST_PUPPETS) do
             assert(type(test_puppet.prefab) == "string" and test_puppet.prefab ~= "", "Each test puppet must define a prefab.")
             assert(not test_prefabs[test_puppet.prefab], "TEST_PUPPETS cannot contain duplicate prefabs.")
 
             test_prefabs[test_puppet.prefab] = true
             CMMRegisterPuppetCharacter(test_puppet.prefab)
-            characters[i] = test_puppet.prefab
+
+            if CMMIsPuppetCharacterAllowed(test_puppet.prefab) then
+                table.insert(active_test_puppets, test_puppet)
+                table.insert(characters, test_puppet.prefab)
+            end
         end
 
-        puppet_count = #characters
+        if #active_test_puppets > 0 then
+            self.test_puppets = active_test_puppets
+            puppet_count = #characters
+        else
+            local available_characters = CMMGetPuppetCharacters()
+            local requested_count = math.floor(tonumber(TUNING.CMM_OPTIONS.REDUX_AMOUNT) or 2)
+
+            puppet_count = math.min(MAX_PUPPET_COUNT, math.max(2, requested_count), #available_characters)
+            characters = PickN(available_characters, puppet_count)
+        end
     else
         local available_characters = CMMGetPuppetCharacters()
         local requested_count = math.floor(tonumber(TUNING.CMM_OPTIONS.REDUX_AMOUNT) or 2)
@@ -379,7 +393,7 @@ function MultiplayerMainScreen:DoInit()
         self.puppets[i]:StartAnimUpdate()
         self.puppets[i]:SetPosition(data.endpos.x, data.endpos.y, 0)
 
-        self.puppets[i].name:SetPosition(0, 190)
+        self.puppets[i].name:SetPosition(0, puppet_count > 2 and 190 or -35)
 
         self.puppets[i].shadow = self.puppets[i]:AddChild(Image("images/frontend.xml", "char_shadow.tex"))
 
@@ -515,7 +529,7 @@ function MultiplayerMainScreen:UpdatePuppets()
     local puppet_prefabs = used_prefabs
     local hallowed_nights = IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS)
 
-    if not TEST_PUPPETS_ENABLED and not hallowed_nights then
+    if self.test_puppets == nil and not hallowed_nights then
         local available_characters = {}
 
         for _, prefab in ipairs(puppet_characters) do
@@ -537,11 +551,11 @@ function MultiplayerMainScreen:UpdatePuppets()
     end
 
     for i, puppet in ipairs(self.puppets) do
-        local test_puppet = TEST_PUPPETS_ENABLED and TEST_PUPPETS[i] or nil
+        local test_puppet = self.test_puppets ~= nil and self.test_puppets[i] or nil
 
         puppet:Hide()
 
-        if TEST_PUPPETS_ENABLED then
+        if self.test_puppets ~= nil then
             assert(test_puppet ~= nil, "TEST_PUPPETS must contain an entry for each puppet")
 
             local skin = test_puppet.skin or {}
@@ -1080,7 +1094,12 @@ function MultiplayerMainScreen:MakeMainMenu()
         btn.image:Hide()
 
         btn.bg = btn:AddChild(Image("images/ui.xml", "blank.tex"))
-        btn.bg:ScaleToSize(280, 55)
+
+        local w, h = btn.text:GetRegionSize()
+
+        btn.bg:ScaleToSize(150, h + 10)
+        btn.bg:SetPosition(-70, 0)
+        btn.bg:SetTint(1, 1, 1, 0.5)
 
         btn.OnGainFocus = function()
             btn.text:SetColour(btn.textfocuscolour[1], btn.textfocuscolour[2], btn.textfocuscolour[3], btn.textfocuscolour[4])

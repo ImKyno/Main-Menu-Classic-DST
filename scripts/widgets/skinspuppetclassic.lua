@@ -394,7 +394,8 @@ end
 
 local _RemoveEquipped = SkinsPuppet.RemoveEquipped
 function SkinsPuppetClassic:RemoveEquipped()
-    local tool_override = self.item_equip and self.tool_override
+    -- local tool_override = self.item_equip and self.tool_override
+    local tool_override = self.tool_override
 
     _RemoveEquipped(self)
 

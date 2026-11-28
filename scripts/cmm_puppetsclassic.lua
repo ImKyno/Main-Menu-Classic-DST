@@ -11,6 +11,11 @@
 
 --]]------------------------------------------------------
 
+-- Modded characters can olny appear while Mods in Menu Mod is enabled.
+local function IsModsInMenuEnabled()
+    return KnownModIndex:IsModEnabled("workshop-2415978456")
+end
+
 global("CMMPuppetCharacters")
 CMMPuppetCharacters = CMMPuppetCharacters or {}
 
@@ -29,14 +34,30 @@ function CMMRegisterPuppetCharacter(prefab)
     return true
 end
 
+global("CMMIsPuppetCharacterAllowed")
+function CMMIsPuppetCharacterAllowed(prefab)
+    if type(prefab) ~= "string" or prefab == "" then
+        return false
+    end
+
+    for _, base_prefab in ipairs(DST_CHARACTERLIST or {}) do
+        if base_prefab == prefab then
+            return true
+        end
+    end
+
+    return IsModsInMenuEnabled()
+end
+
 global("CMMGetPuppetCharacters")
 function CMMGetPuppetCharacters()
     local characters = {}
     local seen = {}
 
     local function add_character(prefab)
-        if type(prefab) == "string" and prefab ~= "" and not seen[prefab] then
+        if CMMIsPuppetCharacterAllowed(prefab) and not seen[prefab] then
             seen[prefab] = true
+
             table.insert(characters, prefab)
         end
     end

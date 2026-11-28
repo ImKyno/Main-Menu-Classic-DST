@@ -404,11 +404,14 @@ TUNING.CMM_MAINSCREEN =
         "hat_salty_dog",
         "hat_dreadstone",
         "hat_moon_mushroom",
-        "hat_scrap_monocle",
         "hat_scrap",
      -- "hat_bat_bosscorpse",
         "hat_mask_charlie_boss",
 
+        {
+            build     = "hat_scrap_monocle",
+            opentop   = true,
+        },
         {
             build     = "hat_earmuffs",
             opentop   = true,
