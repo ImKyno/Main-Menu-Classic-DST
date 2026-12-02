@@ -82,8 +82,8 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the characters can play new idle animations.",
-                pt  = "Escolha se os personagens podem tocar novas animações.",
+                "Choose if characters can play new idle animations.",
+                pt  = "Escolha se personagens podem tocar novas animações.",
             },
 
             HOVER_OPTIONS =
@@ -112,8 +112,8 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the characters can use new equipments.",
-                pt  = "Escolha se os personagens podem usar novos equipamentos.",
+                "Choose if characters can use new equipments.",
+                pt  = "Escolha se personagens podem usar novos equipamentos.",
             },
 
             HOVER_OPTIONS =
@@ -132,6 +132,21 @@ local STRINGS =
             },
         },
 
+        CUSTOM_PUPPETS =
+        {
+            NAME =
+            {
+                "Custom Puppets",
+                pt = "Puppets Personalizados",
+            },
+
+            HOVER =
+            {
+                "Replace the normal menu puppets with two customizable puppets.",
+                pt = "Substitui os puppets normais do menu por dois puppets personalizáveis.",
+            },
+        },
+
         REDUX_AMOUNT =
         {
             NAME =
@@ -142,8 +157,8 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose how many characters to be displayed, up to 18 and the number available.",
-                pt  = "Escolha quantos personagens exibir, até 18 e limitado aos disponíveis.",
+                "Choose how many characters to be displayed, up to 18 characters.",
+                pt  = "Escolha quantos personagens exibir, até 18 personagens.",
             },
 
             HOVER_OPTIONS =
@@ -205,22 +220,22 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the Message of the Day (MOTD) should be displayed.",
-                pt  = "Escolha se a Mensagem do Dia (MDD) deve ser exibida.",
+                "Choose if the Message of the Day should be displayed.",
+                pt  = "Escolha se a Mensagem do Dia deve ser exibida.",
             },
 
             HOVER_OPTIONS =
             {
                 DISABLED =
                 {
-                    "Message of the Day (MOTD) will not be displayed.",
-                    pt  = "A Mensagem do Dia (MDD) não será exibida.",
+                    "Message of the Day will not be displayed.",
+                    pt  = "A Mensagem do Dia não será exibida.",
                 },
 
                 ENABLED =
                 {
-                    "Message of the Day (MOTD) will be displayed.",
-                    pt  = "A Mensagem do Dia (MDD) será exibida.",
+                    "Message of the Day will be displayed.",
+                    pt  = "A Mensagem do Dia será exibida.",
                 },
             },
         },
@@ -235,7 +250,7 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the Current Update should be displayed.",
+                "Choose if the Current Update Card should be displayed.",
                 pt  = "Escolha se a Atualização Atual deve ser exibida.",
             },
 
@@ -243,13 +258,13 @@ local STRINGS =
             {
                 DISABLED =
                 {
-                    "Current Update will not be displayed.",
+                    "Current Update Card will not be displayed.",
                     pt  = "A Atualização Atual não será exibida.",
                 },
 
                 ENABLED =
                 {
-                    "Current Update will be displayed.",
+                    "Current Update Card will be displayed.",
                     pt  = "A Atualização Atual será exibida.",
                 },
             },
@@ -259,28 +274,28 @@ local STRINGS =
         {
             NAME =
             {
-                "Show Submenu Buttons - Misc",
-                pt  = "Mostrar Botões do Submenu - Misc",
+                "Show Submenu - Misc",
+                pt  = "Mostrar Submenu - Misc",
             },
 
             HOVER =
             {
-                "Choose if the Submenu Buttons at the bottom right corner should be displayed.",
-                pt  = "Escolha se os Botões do Submenu no canto inferior direito devem ser exibidos.",
+                "Choose if the Submenu at the bottom right corner should be displayed.",
+                pt  = "Escolha se o Submenu no canto inferior direito deve ser exibido.",
             },
 
             HOVER_OPTIONS =
             {
                 DISABLED =
                 {
-                    "Submenu Buttons will not be displayed.",
-                    pt  = "Os botões do Submenu não serão exibidos.",
+                    "Submenu will not be displayed.",
+                    pt  = "O Submenu não será exibido.",
                 },
 
                 ENABLED =
                 {
-                    "Submenu Buttons will be displayed.",
-                    pt  = "Os botões do Submenu serão exibidos.",
+                    "Submenu will be displayed.",
+                    pt  = "O Submenu será exibido.",
                 },
             },
         },
@@ -325,7 +340,7 @@ local STRINGS =
 
             HOVER =
             {
-                "Choose if the console should print a lot of debugging stuff.\nOnly enable this if you know what you are doing.",
+                "Choose if the console should print a lot of debug stuff.\nOnly enable this if you know what you are doing.",
                 pt  = "Escolha se o console deve printar várias coisas de depuração.\nSomente habilite isso se você souber o que está fazendo.",
             },
 
@@ -333,13 +348,13 @@ local STRINGS =
             {
                 DISABLED =
                 {
-                    "The console will not print anything related to debugging.",
+                    "The console will not print anything related to debug.",
                     pt  = "O console não irá printar nada relacionado a depuração.",
                 },
 
                 ENABLED =
                 {
-                    "The console will print useful stuff for debugging purposes.",
+                    "The console will print useful stuff for debug purposes.",
                     pt  = "O console irá printar várias coises úteis para depuração.",
                 },
             },
@@ -453,6 +468,20 @@ local function GetGeneralOptions()
         }
     }
 
+    local CUSTOM_PUPPETS_LABEL          = ChooseTranslationTable(STRINGS.SETTINGS.CUSTOM_PUPPETS.NAME)
+    local CUSTOM_PUPPETS_HOVER          = ChooseTranslationTable(STRINGS.SETTINGS.CUSTOM_PUPPETS.HOVER)
+    local CUSTOM_PUPPETS_OPTIONS        =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            data                        = true
+        }
+    }
+
     local MISC_PORTAL_STYLE_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.NAME)
     local MISC_PORTAL_STYLE_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER)
     local MISC_PORTAL_STYLE_OPTIONS     =
@@ -551,6 +580,13 @@ local function GetGeneralOptions()
 
     return
     {
+        {
+            name                        = "CUSTOM_PUPPETS",
+            label                       = CUSTOM_PUPPETS_LABEL,
+            hover                       = CUSTOM_PUPPETS_HOVER,
+            options                     = CUSTOM_PUPPETS_OPTIONS,
+            default                     = false
+        },
         {
             name                        = "REDUX_AMOUNT",
             label                       = REDUX_AMOUNT_LABEL,

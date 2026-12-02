@@ -3,6 +3,7 @@ local require  = _G.require
 
 TUNING.CMM_OPTIONS =
 {
+    CUSTOM_PUPPETS    = GetModConfigData("CUSTOM_PUPPETS"),
     REDUX_AMOUNT      = GetModConfigData("REDUX_AMOUNT") or 2,
     REDUX_ANIMS       = GetModConfigData("REDUX_ANIMS"),
     REDUX_ITEMS       = GetModConfigData("REDUX_ITEMS"),
@@ -26,12 +27,16 @@ TUNING.CMM_MAINSCREEN =
         "swap_fishingrod",
         "swap_hammer",
         "swap_batbat",
-        "swap_ham_bat",
         "swap_ruins_bat",
 
         {
-            build     = "swap_staffs",
-            symbol    = "swap_redstaff",
+            build      = "swap_ham_bat",
+            prefabname = "hambat",
+        },
+        {
+            build      = "swap_staffs",
+            symbol     = "swap_redstaff",
+            prefabname = "redstaff",
         },
     },
 
@@ -41,16 +46,35 @@ TUNING.CMM_MAINSCREEN =
         "",
         "",
         "",
-        "armor_wood",
-        "armor_sweatervest",
-        "armor_trunkvest_winter",
-        "armor_ruins",
-        "torso_dragonfly",
-        "torso_hawaiian",
 
+        {
+            build      = "armor_wood",
+            prefabname = "armorwood",
+        },
+        {
+            build      = "armor_sweatervest",
+            prefabname = "sweatervest",
+        },
+        {
+            build      = "armor_trunkvest_winter",
+            prefabname = "trunkvest_winter",
+        },
+        {
+            build      = "armor_ruins",
+            prefabname = "armorruins",
+        },
+        {
+            build      = "torso_dragonfly",
+            prefabname = "armordragonfly",
+        },
+        {
+            build      = "torso_hawaiian",
+            prefabname = "hawaiianshirt",
+        },
         {
             build      = "torso_amulets",
             symbols    = { "blueamulet", "purpleamulet" },
+            prefabname = { "blueamulet", "purpleamulet" },
         },
     },
 
@@ -86,38 +110,73 @@ TUNING.CMM_MAINSCREEN =
         "swap_oar_driftwood",
         "swap_reskin_tool",
         "swap_goldenaxe",
-        "swap_goldenhoe",
         "swap_multitool_axe_pickaxe",
         "swap_saddlehorn",
-        "swap_spike",
         "swap_thurible",
         "swap_whip",
-        "swap_beefalobrush",
-        "swap_blowdart",
         "swap_blowdart_pipe",
         "swap_bootleg",
         "swap_bugnet",
         "swap_glasscutter",
-        "swap_barnacle_burr",
         "swap_boomerang",
         "swap_wateringcan",
         "swap_pitchfork",
         "swap_premiumwateringcan",
      -- "swap_diviningrod",
-        "swap_tornado_stick",
-        "swap_fishingrod_ocean",
-        "swap_glassaxe",
         "swap_compass",
         "swap_oar_monkey",
-        "swap_nightmaresword",
-        "swap_parasol",
         "swap_rabbitkingspear",
         "swap_waterballoon",
-        "swap_chum_pouch",
         "swap_goldenpitchfork",
+
+        {
+            build      = "swap_chum_pouch",
+            prefabname = "chum",
+        },
+        {
+            build      = "swap_parasol",
+            prefabname = "grass_umbrella",
+        },
+        {
+            build      = "swap_nightmaresword",
+            prefabname = "nightsword",
+        },
+        {
+            build      = "swap_glassaxe",
+            prefabname = "moonglassaxe",
+        },
+        {
+            build      = "swap_fishingrod_ocean",
+            prefabname = "oceanfishingrod",
+        },
+        {
+            build      = "swap_tornado_stick",
+            prefabname = "staff_tornado",
+        },
+        {
+            build      = "swap_barnacle_burr",
+            prefabname = "waterplant_bomb",
+        },
+        {
+            build      = "swap_blowdart",
+            prefabname = "blowdart_sleep", -- Any dart will do, honestly.
+        },
+        {
+            build      = "swap_beefalobrush",
+            prefabname = "brush",
+        },
+        {
+            build      = "swap_spike",
+            prefabname = "tentaclespike",
+        },
+        {
+            build      = "swap_goldenhoe",
+            prefabname = "golden_farm_hoe",
+        },
         {
             build      = "swap_staffs",
             symbols    = { "swap_greenstaff", "swap_bluestaff", "swap_bluestaff2", "swap_bluestaff3", "swap_opalstaff", "swap_orangestaff", "swap_purplestaff", "swap_yellowstaff" },
+            prefabname = { "greenstaff", "bluestaff", "bluestaff2", "bluestaff3", "opalstaff", "orangestaff", "purplestaff", "yellowstaff" },
         },
         {
             build      = "cutless",
@@ -137,10 +196,12 @@ TUNING.CMM_MAINSCREEN =
             build      = "swap_eye_shield",
             symbol     = "swap_shield",
             render     = "swap_shield",
+            prefabname = "shieldofterror",
         },
         {
             build      = "swap_houndstooth_blowpipe",
             symbol     = "swap_blowdart_pipe",
+            prefabname = "houndstooth_blowpipe",
         },
         {
             build      = "gnarwail_horn",
@@ -149,6 +210,7 @@ TUNING.CMM_MAINSCREEN =
         {
             build      = "swap_bullkelproot",
             symbol     = "swap_whip",
+            prefabname = "bullkelp_root",
         },
         {
             build      = "thulecitebugnet",
@@ -172,6 +234,7 @@ TUNING.CMM_MAINSCREEN =
             build      = "witchbroom_living_build",
             symbol     = "swap_witchbroom",
             condition  = _G.IsSpecialEventActive(_G.SPECIAL_EVENTS.HALLOWED_NIGHTS),
+            prefabname = "witchbroom",
         },
         --[[
         {
@@ -186,22 +249,32 @@ TUNING.CMM_MAINSCREEN =
         {
             build      = "fumaroleaxe",
             symbols    = { "swap_fumaroleaxe_1", "swap_fumaroleaxe_2", "swap_fumaroleaxe_3", "swap_fumaroleaxe_4" },
+            prefabname = { "fumaroleaxe_1", "fumaroleaxe_2", "fumaroleaxe_3", "fumaroleaxe_4" },
+            altsymbols = true,
         },
         {
             build      = "fumarolepickaxe",
             symbols    = { "swap_fumarolepickaxe_1", "swap_fumarolepickaxe_2", "swap_fumarolepickaxe_3", "swap_fumarolepickaxe_4" },
+            prefabname = { "fumarolepickaxe_1", "fumarolepickaxe_2", "fumarolepickaxe_3", "fumarolepickaxe_4" },
+            altsymbols = true,
         },
         {
             build      = "fumaroleshovel",
             symbols    = { "swap_fumaroleshovel_1", "swap_fumaroleshovel_2", "swap_fumaroleshovel_3", "swap_fumaroleshovel_4" },
+            prefabname = { "fumaroleshovel_1", "fumaroleshovel_2", "fumaroleshovel_3", "fumaroleshovel_4" },
+            altsymbols = true,
         },
         {
             build      = "fumarolehammer",
             symbols    = { "swap_fumarolehammer_1", "swap_fumarolehammer_2", "swap_fumarolehammer_3", "swap_fumarolehammer_4" },
+            prefabname = { "fumarolehammer_1", "fumarolehammer_2", "fumarolehammer_3", "fumarolehammer_4" },
+            altsymbols = true,
         },
         {
             build      = "fumarolehoe",
             symbols    = { "swap_fumarolehoe_1", "swap_fumarolehoe_2", "swap_fumarolehoe_3", "swap_fumarolehoe_4" },
+            prefabname = { "fumarolehoe_1", "fumarolehoe_2", "fumarolehoe_3", "fumarolehoe_4" },
+            altsymbols = true,
         },
         {
             build      = "swap_lighter",
@@ -212,61 +285,75 @@ TUNING.CMM_MAINSCREEN =
             build      = "swap_dumbbell",
             symbol     = "swap_dumbbell",
             characters = { "wolfgang" },
+            prefabname = "dumbbell",
         },
         {
             build      = "swap_dumbbell_golden",
             symbol     = "swap_dumbbell_golden",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_golden",
         },
         {
             build      = "swap_dumbbell_heat",
             symbol     = "swap_dumbbell_heat",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_heat",
         },
         {
             build      = "swap_dumbbell_heat1",
             symbol     = "swap_dumbbell_heat",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_heat1",
         },
         {
             build      = "swap_dumbbell_heat2",
             symbol     = "swap_dumbbell_heat",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_heat2",
         },
+        --[[ -- Same thing as dumbbell_heat (?)
         {
             build      = "swap_dumbbell_heat3",
             symbol     = "swap_dumbbell_heat",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_heat3",
         },
+        ]]--
         {
             build      = "swap_dumbbell_heat4",
             symbol     = "swap_dumbbell_heat",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_heat4",
         },
         {
             build      = "swap_dumbbell_heat5",
             symbol     = "swap_dumbbell_heat",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_heat5",
         },
         {
             build      = "swap_dumbbell_marble",
             symbol     = "swap_dumbbell_marble",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_marble",
         },
         {
             build      = "swap_dumbbell_bluegem",
             symbol     = "swap_dumbbell_bluegem",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_bluegem",
         },
         {
             build      = "swap_dumbbell_redgem",
             symbol     = "swap_dumbbell_redgem",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_redgem",
         },
         {
             build      = "swap_dumbbell_gem",
             symbol     = "swap_dumbbell_gem",
             characters = { "wolfgang" },
+            prefabname = "dumbbell_gem",
         },
         {
             build      = "swap_wx78_drone_zap_remote",
@@ -277,6 +364,7 @@ TUNING.CMM_MAINSCREEN =
             build      = "swap_lucy_axe",
             symbol     = "swap_lucy_axe",
             characters = { "woodie" },
+            prefabname = "lucy",
         },
         {
             build      = "walking_stick",
@@ -303,11 +391,15 @@ TUNING.CMM_MAINSCREEN =
             build      = "swap_wortox_nabbag",
             symbols    = { "swap_wortox_nabbag_empty", "swap_wortox_nabbag_medium", "swap_wortox_nabbag_full" },
             characters = { "wortox" },
+            prefabname = { "wortox_nabbag", "wortox_nabbag_medium", "wortox_nabbag_full" },
+            altsymbols = true,
         },
         {
             build      = "swap_wurt_swampbomb",
             symbols    = { "swap_lunar", "swap_shadow" },
             characters = { "wurt" },
+            prefabname = { "wurt_swampitem_lunar", "wurt_swampitem_shadow" },
+            altsymbols = true,
         },
         {
             build      = "swap_mosquitobomb",
@@ -323,28 +415,63 @@ TUNING.CMM_MAINSCREEN =
 
     REDUX_TORSO_LIST =
     {
-        "armor_grass",
         "armor_sanity",
-        "armor_slurper",
-        "armor_trunkvest_summer",
         "armor_carrotlure",
-        "armor_dreadstone",
-        "armor_marble",
-        "armor_onemanband",
-        "armor_skeleton",
         "armor_rocky",
-        "armor_slurtleshell",
         "swap_backpack",
         "swap_icepack",
         "swap_krampus_sack",
         "swap_piggyback",
         "seedpouch",
-        "torso_rain",
-        "torso_reflective",
 
+        {
+            build      = "armor_grass",
+            prefabname = "armorgrass",
+        },
+        {
+            build      = "armor_slurper",
+            prefabname = "armorslurper",
+        },
+        {
+            build      = "armor_trunkvest_summer",
+            prefabname = "trunkvest_summer",
+        },
+        {
+            build      = "armor_dreadstone",
+            prefabname = "armordreadstone",
+        },
+        {
+            build      = "armor_marble",
+            prefabname = "armormarble",
+        },
+        {
+            build      = "armor_onemanband",
+            symbol     = "swap_body_tall",
+            render     = "swap_body_tall",
+            prefabname = "onemanband",
+        },
+        {
+            build      = "armor_skeleton",
+            prefabname = "armorskeleton",
+        },
+        {
+            build      = "armor_slurtleshell",
+            symbol     = "swap_body_tall",
+            render     = "swap_body_tall",
+            prefabname = "armorsnurtleshell",
+        },
+        {
+            build      = "torso_rain",
+            prefabname = "raincoat",
+        },
+        {
+            build      = "torso_reflective",
+            prefabname = "reflectivevest",
+        },
         {
             build      = "torso_amulets",
             symbols    = { "greenamulet", "orangeamulet", "redamulet", "yellowamulet" },
+            prefabname = { "greenamulet", "orangeamulet", "redamulet", "yellowamulet" },
         },
         {
             build      = "candybag",
@@ -454,10 +581,6 @@ TUNING.CMM_MAINSCREEN =
             characters = { "wathgrithr" },
         },
         {
-            build      = "hat_inspectacles",
-            characters = { "winona" },
-        },
-        {
             build      = "hat_roseglasses",
             opentop    = true,
             characters = { "winona" },
@@ -465,6 +588,7 @@ TUNING.CMM_MAINSCREEN =
         {
             build      = "hat_walter",
             characters = { "walter" },
+            prefabname = "walterhat",
         },
     },
 

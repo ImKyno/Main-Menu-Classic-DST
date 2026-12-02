@@ -5,6 +5,8 @@ local Text              = require("widgets/text")
 local Button            = require("widgets/button")
 local SkinsPuppet       = require("widgets/skinspuppet")
 
+require("clothing")
+
 local anims =
 {
     emoteXL_waving1    = 0.10,
@@ -63,6 +65,26 @@ local function ClearToolSpecialRender(animstate)
     animstate:ShowSymbol("swap_object")
 end
 
+local function GetRenderableClothingSkin(item_key)
+    if item_key == nil or item_key == "" then
+        return nil
+    end
+
+    local clothing_data = CLOTHING[item_key]
+
+    return clothing_data ~= nil and type(clothing_data.symbol_overrides) == "table" and item_key or nil
+end
+
+local function SanitizeClothingSkins(clothing)
+    return
+    {
+        body = GetRenderableClothingSkin(clothing.body),
+        hand = GetRenderableClothingSkin(clothing.hand),
+        legs = GetRenderableClothingSkin(clothing.legs),
+        feet = GetRenderableClothingSkin(clothing.feet),
+    }
+end
+
 local function ApplyToolOverride(self, tool_override)
     local animstate = self.animstate
     local render = tool_override.render
@@ -109,8 +131,10 @@ local function HideToolOverrideForIdle(self)
     end
 end
 
-local SkinsPuppetClassic = Class(SkinsPuppet, function(self, character, colour, scale)
+local SkinsPuppetClassic = Class(SkinsPuppet, function(self, character, colour, scale, custom_click_callback)
     SkinsPuppet._ctor(self)
+
+    self.custom_click_callback = custom_click_callback
 
     if VerifyCharacter(character) then
         self.character = character
@@ -163,6 +187,10 @@ function SkinsPuppetClassic:InitSkins(player_data)
             feet = player_data.feet_skin,
         }
 
+        if self.allow_equipment_on_skin then
+            clothing = SanitizeClothingSkins(clothing)
+        end
+
         self.has_body = clothing.body ~= nil and clothing.body ~= ""
         self.has_base = base ~= nil and base ~= ""
 
@@ -198,8 +226,18 @@ function SkinsPuppetClassic:InitSkins(player_data)
     self:ResetHat()
 end
 
+local _SetSkins = SkinsPuppet.SetSkins
+function SkinsPuppetClassic:SetSkins(prefabname, base_item, clothing_names, skip_change_emote, skinmode, monkey_curse)
+    if self.allow_equipment_on_skin and clothing_names ~= nil then
+        clothing_names = SanitizeClothingSkins(clothing_names)
+    end
+
+    return _SetSkins(self, prefabname, base_item, clothing_names, skip_change_emote, skinmode, monkey_curse)
+end
+
 function SkinsPuppetClassic:ResetHat()
     self.animstate:ClearOverrideSymbol("swap_hat")
+    self.animstate:ClearOverrideSymbol("headbase_hat")
     self.animstate:Hide("HAT")
     self.animstate:Hide("HAIR_HAT")
     self.animstate:Show("HAIR_NOHAT")
@@ -212,6 +250,16 @@ end
 
 function SkinsPuppetClassic:SetTool(tool)
     if tool == nil then
+        if not self.allow_equipment_on_skin then
+            return
+        end
+
+        ClearToolSpecialRender(self.animstate)
+        self.tool_override = nil
+        self.pending_tool_override = nil
+        self.item_equip = false
+        self.animstate:Hide("ARM_carry")
+        self.animstate:Show("ARM_normal")
         return
     end
 
@@ -269,12 +317,25 @@ function SkinsPuppetClassic:SetTool(tool)
 end
 
 function SkinsPuppetClassic:SetTorso(torso)
-    if self.has_body or self.is_halloween_costume or torso == nil or torso == "" then
+    if (self.has_body and not self.allow_equipment_on_skin) or self.is_halloween_costume then
+        return
+    end
+
+    if torso == nil or torso == "" then
+        if self.allow_equipment_on_skin then
+            self.animstate:ClearOverrideSymbol("swap_body_tall")
+
+            if not self.has_body then
+                self.animstate:ClearOverrideSymbol("swap_body")
+            end
+        end
+
         return
     end
 
     local build
     local symbol
+    local target_symbol = "swap_body"
 
     if type(torso) == "string" then
         build = torso
@@ -282,6 +343,7 @@ function SkinsPuppetClassic:SetTorso(torso)
     else
         build = torso.build
         symbol = torso.symbol
+        target_symbol = torso.render or target_symbol
 
         if torso.symbols ~= nil and #torso.symbols > 0 then
             symbol = torso.symbols[math.random(#torso.symbols)]
@@ -299,17 +361,30 @@ function SkinsPuppetClassic:SetTorso(torso)
         "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
     end
 
-    self.animstate:OverrideSymbol("swap_body", build, symbol)
+    if self.allow_equipment_on_skin then
+        self.animstate:ClearOverrideSymbol("swap_body_tall")
+    end
+
+    self.animstate:OverrideSymbol(target_symbol, build, symbol)
 end
 
 function SkinsPuppetClassic:SetHat(hat)
-    if self.has_base or hat == nil or hat == "" or self.is_halloween_costume then
+    if (self.has_base and not self.allow_equipment_on_skin) or self.is_halloween_costume then
+        return
+    end
+
+    if hat == nil or hat == "" then
+        if self.allow_equipment_on_skin then
+            self:ResetHat()
+        end
+
         return
     end
 
     local build
     local symbol
     local opentop = false
+    local walter_head_symbol
 
     if type(hat) == "string" then
         build = hat
@@ -330,12 +405,25 @@ function SkinsPuppetClassic:SetHat(hat)
         return
     end
 
+    self.animstate:ClearOverrideSymbol("headbase_hat")
+
+    if build == "hat_walter" then
+        if self.character == "walter" then
+            walter_head_symbol = "headbase_walter_hat"
+        else
+            symbol = "swap_hat_large"
+        end
+    end
+
     if TUNING.CMM_OPTIONS.MISC_SHOW_DEBUG then
         print("Classic Main Menu Mod - Puppet Hat | "..
         "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
     end
 
     self.animstate:OverrideSymbol("swap_hat", build, symbol)
+    if walter_head_symbol ~= nil then
+        self.animstate:OverrideSymbol("headbase_hat", build, walter_head_symbol)
+    end
 
     if opentop then
         self.animstate:Show("HAT")
@@ -476,7 +564,9 @@ function SkinsPuppetClassic:OnControl(control, down)
     local handled = Button.OnControl(self, control, down)
 
     if handled and not self.down then
-        if self.netid ~= nil then
+        if self.custom_click_callback ~= nil then
+            self.custom_click_callback(self)
+        elseif self.netid ~= nil then
             TheNet:ViewNetProfile(self.netid)
         end
 

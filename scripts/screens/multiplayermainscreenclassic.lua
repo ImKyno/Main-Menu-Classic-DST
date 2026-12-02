@@ -1,43 +1,44 @@
-local SkinGifts                = require("skin_gifts")
-local UpdatesClassic           = require("cmm_updatesclassic")
-local MOTDsClassic             = require("cmm_motdsclassic")
-local ModPuppetsClassic        = require("cmm_puppetsclassic")
-local PopupDialogScreen        = require("screens/redux/popupdialog")
-local FestivalEventScreen      = require("screens/redux/festivaleventscreen")
-local ModsScreen               = require("screens/redux/modsscreen")
-local OptionsScreen            = require("screens/redux/optionsscreen")
-local CompendiumScreen         = require("screens/redux/compendiumscreen")
-local PlayerSummaryScreen      = require("screens/redux/playersummaryscreen")
-local QuickJoinScreen          = require("screens/redux/quickjoinscreen")
-local ServerListingScreen      = require("screens/redux/serverlistingscreen")
-local ServerSlotScreen         = require("screens/redux/serverslotscreen")
-local ThankYouPopup            = require("screens/thankyoupopup")
-local ItemBoxOpenerPopup       = require("screens/redux/itemboxopenerpopup")
-local PurchasePackScreen       = require("screens/redux/purchasepackscreen")
-local EmailSignupScreen        = require("screens/emailsignupscreen")
-local CreditsScreen            = require("screens/creditsscreen")
-local MovieDialog              = require("screens/moviedialog")
-local RedeemDialog             = require("screens/redeemdialog")
-local Screen                   = require("widgets/screen")
-local Button                   = require("widgets/button")
-local Menu                     = require("widgets/menu")
-local ShadowedText             = require("widgets/redux/shadowedtext")
-local Image                    = require("widgets/image")
-local Widget                   = require("widgets/widget")
-local FriendsManager           = require("widgets/friendsmanager")
-local OnlineStatus             = require("widgets/onlinestatus")
-local CountdownBetaClassic     = require("widgets/countdownbetaclassic")
-local SkinsPuppetClassic       = require("widgets/skinspuppetclassic")
-local MOTDClassic              = require("widgets/motdclassic")
-local TEMPLATES_CLASSIC        = require("widgets/templates")
-local TEMPLATES                = require("widgets/redux/templates")
+local SkinGifts                 = require("skin_gifts")
+local UpdatesClassic            = require("cmm_updatesclassic")
+local MOTDsClassic              = require("cmm_motdsclassic")
+local ModPuppetsClassic         = require("cmm_puppetsclassic")
+local CustomPuppetScreenClassic = require("screens/custompuppetscreenclassic")
+local PopupDialogScreen         = require("screens/redux/popupdialog")
+local FestivalEventScreen       = require("screens/redux/festivaleventscreen")
+local ModsScreen                = require("screens/redux/modsscreen")
+local OptionsScreen             = require("screens/redux/optionsscreen")
+local CompendiumScreen          = require("screens/redux/compendiumscreen")
+local PlayerSummaryScreen       = require("screens/redux/playersummaryscreen")
+local QuickJoinScreen           = require("screens/redux/quickjoinscreen")
+local ServerListingScreen       = require("screens/redux/serverlistingscreen")
+local ServerSlotScreen          = require("screens/redux/serverslotscreen")
+local ThankYouPopup             = require("screens/thankyoupopup")
+local ItemBoxOpenerPopup        = require("screens/redux/itemboxopenerpopup")
+local PurchasePackScreen        = require("screens/redux/purchasepackscreen")
+local EmailSignupScreen         = require("screens/emailsignupscreen")
+local CreditsScreen             = require("screens/creditsscreen")
+local MovieDialog               = require("screens/moviedialog")
+local RedeemDialog              = require("screens/redeemdialog")
+local Screen                    = require("widgets/screen")
+local Button                    = require("widgets/button")
+local Menu                      = require("widgets/menu")
+local ShadowedText              = require("widgets/redux/shadowedtext")
+local Image                     = require("widgets/image")
+local Widget                    = require("widgets/widget")
+local FriendsManager            = require("widgets/friendsmanager")
+local OnlineStatus              = require("widgets/onlinestatus")
+local CountdownBetaClassic      = require("widgets/countdownbetaclassic")
+local SkinsPuppetClassic        = require("widgets/skinspuppetclassic")
+local MOTDClassic               = require("widgets/motdclassic")
+local TEMPLATES_CLASSIC         = require("widgets/templates")
+local TEMPLATES                 = require("widgets/redux/templates")
 
-local SHOW_DST_DEBUG_HOST_JOIN = BRANCH == "dev"
-local SHOW_QUICKJOIN           = false
-local IS_DEV_BUILD             = BRANCH == "dev"
+local SHOW_DST_DEBUG_HOST_JOIN  = BRANCH == "dev"
+local SHOW_QUICKJOIN            = false
+local IS_DEV_BUILD              = BRANCH == "dev"
 
-local MAX_PUPPET_COUNT         = 18 -- Only increase this if Klei ever add new characters!
-local TEST_PUPPETS_ENABLED     = false
+local MAX_PUPPET_COUNT          = 18 -- Only increase this if Klei ever add new characters!
+local TEST_PUPPETS_ENABLED      = false
 
 -- Testing Puppets!
 -- Skin fields use registered skin IDs. Items accept build strings or { build = build, symbol = symbol }.
@@ -341,7 +342,62 @@ function MultiplayerMainScreen:DoInit()
     local characters
     local puppet_count
 
-    if TEST_PUPPETS_ENABLED then
+    if TUNING.CMM_OPTIONS.CUSTOM_PUPPETS then
+        if self.custom_puppets == nil then
+            self.custom_puppets =
+            {
+                {
+                    prefab        = "wilson",
+                    name          = "",
+
+                    skin          =
+                    {
+                        base_skin = nil,
+                        body_skin = nil,
+                        hand_skin = nil,
+                        legs_skin = nil,
+                        feet_skin = nil
+                    },
+
+                    items         =
+                    {
+                        tool      = nil,
+                        torso     = nil,
+                        hat       = nil
+                    },
+                },
+                {
+                    prefab        = "willow",
+                    name          = "",
+
+                    skin          =
+                    {
+                        base_skin = nil,
+                        body_skin = nil,
+                        hand_skin = nil,
+                        legs_skin = nil,
+                        feet_skin = nil
+                    },
+
+                    items         =
+                    {
+                        tool      = nil,
+                        torso     = nil,
+                        hat       = nil
+                    },
+                },
+            }
+        end
+
+        characters = {}
+
+        for _, custom_puppet in ipairs(self.custom_puppets) do
+            CMMRegisterPuppetCharacter(custom_puppet.prefab)
+            table.insert(characters, custom_puppet.prefab)
+        end
+
+        puppet_count = #characters
+    elseif TEST_PUPPETS_ENABLED then
         assert(#TEST_PUPPETS > 0 and #TEST_PUPPETS <= MAX_PUPPET_COUNT, "TEST_PUPPETS must contain between one and the maximum puppet count.")
 
         characters = {}
@@ -386,9 +442,14 @@ function MultiplayerMainScreen:DoInit()
 
     for i, data in ipairs(puppet_data) do
         local scale = data.endscale
+        local puppet_index = i
 
         self.puppets[i] = self.fg.character_root:AddChild(SkinsPuppetClassic(characters[i], FRONTEND_CHARACTER_FAR_COLOUR,
-        { (data.flip and -1 or 1) * scale, scale, scale }))
+        { (data.flip and -1 or 1) * scale, scale, scale }, self.custom_puppets ~= nil and function()
+            self:OpenCustomPuppetEditor(puppet_index)
+        end or nil))
+
+        self.puppets[i].allow_equipment_on_skin = self.custom_puppets ~= nil
 
         self.puppets[i]:StartAnimUpdate()
         self.puppets[i]:SetPosition(data.endpos.x, data.endpos.y, 0)
@@ -407,6 +468,16 @@ function MultiplayerMainScreen:DoInit()
 
     -- This is so the first time we become active will trigger OnShow to UpdatePuppets.
     self:Hide()
+end
+
+function MultiplayerMainScreen:OpenCustomPuppetEditor(index)
+    local custom_puppet = self.custom_puppets and self.custom_puppets[index]
+    assert(custom_puppet ~= nil, "We prob did something wrong? Custom Puppet Editor opened without a puppet!")
+
+    TheFrontEnd:PushScreen(CustomPuppetScreenClassic(custom_puppet, function(edited_puppet)
+        self.custom_puppets[index] = edited_puppet
+        self:UpdatePuppets()
+    end))
 end
 
 function MultiplayerMainScreen:DoFocusHookups()
@@ -555,7 +626,26 @@ function MultiplayerMainScreen:UpdatePuppets()
 
         puppet:Hide()
 
-        if self.test_puppets ~= nil then
+        if self.custom_puppets ~= nil then
+            local custom_puppet = self.custom_puppets[i]
+            local skin = custom_puppet.skin or {}
+            local items = custom_puppet.items or {}
+
+            puppet:InitSkins(
+            {
+                prefab    = custom_puppet.prefab,
+                name      = custom_puppet.name,
+                base_skin = skin.base_skin,
+                body_skin = skin.body_skin,
+                hand_skin = skin.hand_skin,
+                legs_skin = skin.legs_skin,
+                feet_skin = skin.feet_skin,
+            })
+
+            puppet:SetTool(items.tool)
+            puppet:SetTorso(items.torso)
+            puppet:SetHat(items.hat)
+        elseif self.test_puppets ~= nil then
             assert(test_puppet ~= nil, "TEST_PUPPETS must contain an entry for each puppet")
 
             local skin = test_puppet.skin or {}
