@@ -17,8 +17,8 @@ local STRINGS =
 
 󰀔 Found a bug? Got a suggestion? Head to our Discord!
 
-󰀌 Mod Version: 1.0-A
-󰀧 Update: Mod Launch
+󰀌 Mod Version: 1.1-A
+󰀧 Update: Custom Characters
 ]],
         pt  =
 [[
@@ -26,8 +26,8 @@ local STRINGS =
 
 󰀔 Encontrou um Bug? Tem uma sugestão? Entre em nosso Discord!
 
-󰀌 Versão do Mod: 1.0-A
-󰀧 Update: Lançamento do Mod
+󰀌 Versão do Mod: 1.1-A
+󰀧 Update: Personagens Customizáveis
 ]],
     },
 
@@ -132,21 +132,6 @@ local STRINGS =
             },
         },
 
-        CUSTOM_PUPPETS =
-        {
-            NAME =
-            {
-                "Custom Puppets",
-                pt = "Puppets Personalizados",
-            },
-
-            HOVER =
-            {
-                "Replace the normal menu puppets with two customizable puppets.",
-                pt = "Substitui os puppets normais do menu por dois puppets personalizáveis.",
-            },
-        },
-
         REDUX_AMOUNT =
         {
             NAME =
@@ -165,6 +150,36 @@ local STRINGS =
             {
                 " Characters will displayed.",
                 pt = " Personagens serão exibidos.",
+            },
+        },
+
+        REDUX_PUPPETS =
+        {
+            NAME =
+            {
+                "Custom Mode - Character",
+                pt = "Modo Personalizado - Personagem",
+            },
+
+            HOVER =
+            {
+                "Choose to replace the regular Characters with Customizable Characters.",
+                pt = "Escolha substituir os Personagens regulares por Personagens Customizáveis.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                DISABLED =
+                {
+                    "Regular Characters will be displayed.",
+                    pt  = "Personagens Regulares serão exibidos.",
+                },
+
+                ENABLED =
+                {
+                    "Regular Characters will be replaced with Customizable Characters.",
+                    pt  = "Personagens Regulares serão substituídos por Personagens Customizáveis.",
+                },
             },
         },
 
@@ -363,7 +378,7 @@ local STRINGS =
 }
 
 name                         = ChooseTranslationTable(STRINGS.NAME)
-version                      = "1.0-A"
+version                      = "1.1-A"
 
 description                  = ChooseTranslationTable(STRINGS.DESCRIPTION)
 
@@ -436,6 +451,22 @@ local function GetGeneralOptions()
         }
     end
 
+    local REDUX_PUPPETS_LABEL           = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.NAME)
+    local REDUX_PUPPETS_HOVER           = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER)
+    local REDUX_PUPPETS_OPTIONS         =
+    {
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER_OPTIONS.DISABLED),
+            data                        = false
+        },
+        {
+            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER_OPTIONS.ENABLED),
+            data                        = true
+        }
+    }
+
     local REDUX_ANIMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.NAME)
     local REDUX_ANIMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER)
     local REDUX_ANIMS_OPTIONS           =
@@ -464,20 +495,6 @@ local function GetGeneralOptions()
         {
             description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
             hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.ENABLED),
-            data                        = true
-        }
-    }
-
-    local CUSTOM_PUPPETS_LABEL          = ChooseTranslationTable(STRINGS.SETTINGS.CUSTOM_PUPPETS.NAME)
-    local CUSTOM_PUPPETS_HOVER          = ChooseTranslationTable(STRINGS.SETTINGS.CUSTOM_PUPPETS.HOVER)
-    local CUSTOM_PUPPETS_OPTIONS        =
-    {
-        {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            data                        = false
-        },
-        {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
             data                        = true
         }
     }
@@ -581,18 +598,18 @@ local function GetGeneralOptions()
     return
     {
         {
-            name                        = "CUSTOM_PUPPETS",
-            label                       = CUSTOM_PUPPETS_LABEL,
-            hover                       = CUSTOM_PUPPETS_HOVER,
-            options                     = CUSTOM_PUPPETS_OPTIONS,
-            default                     = false
-        },
-        {
             name                        = "REDUX_AMOUNT",
             label                       = REDUX_AMOUNT_LABEL,
             hover                       = REDUX_AMOUNT_HOVER,
             options                     = REDUX_AMOUNT_OPTIONS,
             default                     = 2
+        },
+        {
+            name                        = "REDUX_PUPPETS",
+            label                       = REDUX_PUPPETS_LABEL,
+            hover                       = REDUX_PUPPETS_HOVER,
+            options                     = REDUX_PUPPETS_OPTIONS,
+            default                     = false
         },
         {
             name                        = "REDUX_ANIMS",

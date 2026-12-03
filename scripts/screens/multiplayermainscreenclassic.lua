@@ -37,6 +37,7 @@ local SHOW_DST_DEBUG_HOST_JOIN  = BRANCH == "dev"
 local SHOW_QUICKJOIN            = false
 local IS_DEV_BUILD              = BRANCH == "dev"
 
+local CUSTOM_PUPPETS_SAVE_KEY   = "cmm_custom_puppets"
 local MAX_PUPPET_COUNT          = 18 -- Only increase this if Klei ever add new characters!
 local TEST_PUPPETS_ENABLED      = false
 
@@ -165,6 +166,154 @@ local function GetPuppetData(count)
     return puppet_data
 end
 
+local function GetCustomPuppetCount()
+    local requested_count = math.floor(tonumber(TUNING.CMM_OPTIONS.REDUX_AMOUNT) or 2)
+
+    return math.min(MAX_PUPPET_COUNT, math.max(2, requested_count))
+end
+
+local function GetDefaultCustomPuppetCharacters()
+    local characters = {}
+
+    for _, prefab in ipairs(DST_CHARACTERLIST or {}) do
+        if type(prefab) == "string" and prefab ~= "" and Prefabs[prefab] ~= nil then
+            table.insert(characters, prefab)
+        end
+    end
+
+    if #characters == 0 then
+        for _, prefab in ipairs(CMMGetPuppetCharacters()) do
+            table.insert(characters, prefab)
+        end
+    end
+
+    return characters
+end
+
+local function CopyCustomPuppetValue(value)
+    if type(value) ~= "table" then
+        return value
+    end
+
+    local copy = {}
+
+    for key, entry in pairs(value) do
+        copy[key] = CopyCustomPuppetValue(entry)
+    end
+
+    return copy
+end
+
+local function CustomPuppetValuesEqual(left, right)
+    if left == right then
+        return true
+    elseif type(left) ~= type(right) or type(left) ~= "table" then
+        return false
+    end
+
+    for key, value in pairs(left) do
+        if not CustomPuppetValuesEqual(value, right[key]) then
+            return false
+        end
+    end
+
+    for key, value in pairs(right) do
+        if left[key] == nil and value ~= nil then
+            return false
+        end
+    end
+
+    return true
+end
+
+local function CreateDefaultCustomPuppets(existing_puppets)
+    local characters      = GetDefaultCustomPuppetCharacters()
+    local puppets         = {}
+    local used_characters = {}
+    local puppet_count    = GetCustomPuppetCount()
+
+    for index = 1, puppet_count do
+        local existing = existing_puppets ~= nil and existing_puppets[index] or nil
+
+        if existing ~= nil then
+            puppets[index] = existing
+            used_characters[existing.prefab] = true
+        else
+            local prefab
+
+            for _, character in ipairs(characters) do
+                if not used_characters[character] then
+                    prefab = character
+                    break
+                end
+            end
+
+            if prefab == nil and #characters > 0 then
+                prefab = characters[(index - 1) % #characters + 1]
+            end
+
+            assert(prefab ~= nil, "No characters are available for Custom Puppets.")
+
+            puppets[index] =
+            {
+                prefab = prefab,
+                name   = "",
+                skin   = {},
+                items  = {},
+            }
+
+            used_characters[prefab] = true
+        end
+    end
+
+    return puppets
+end
+
+local function ValidateCustomPuppets(data)
+    if type(data) ~= "table" or #data == 0 then
+        return nil, nil, nil, "Expected a non-empty puppet list."
+    end
+
+    local puppets = CreateDefaultCustomPuppets()
+
+    local unavailable_puppets  = {}
+    local unavailable_defaults = {}
+    local available_characters = {}
+
+    for _, prefab in ipairs(CMMGetPuppetCharacters()) do
+        available_characters[prefab] = true
+    end
+
+    for index = 1, math.min(#data, GetCustomPuppetCount()) do
+        local puppet = data[index]
+
+        if type(puppet) ~= "table" or type(puppet.prefab) ~= "string" or puppet.prefab == "" then
+            return nil, nil, nil, "Invalid puppet record at index "..tostring(index).."."
+        end
+
+        local normalized =
+        {
+            prefab   = puppet.prefab,
+            name     = type(puppet.name)     == "string" and puppet.name     or "",
+            skin     = type(puppet.skin)     == "table"  and puppet.skin     or {},
+            items    = type(puppet.items)    == "table"  and puppet.items    or {},
+            skinmode = type(puppet.skinmode) == "string" and puppet.skinmode or nil,
+        }
+
+        if available_characters[puppet.prefab] then
+            puppets[index] = normalized
+            CMMRegisterPuppetCharacter(puppet.prefab)
+        else
+            unavailable_puppets[index]  = normalized
+            unavailable_defaults[index] = CopyCustomPuppetValue(puppets[index])
+        end
+    end
+
+    puppets = CreateDefaultCustomPuppets(puppets)
+
+    return puppets, unavailable_puppets, unavailable_defaults
+end
+
 local function GetAvailableItems(items, character)
     local available = {}
 
@@ -212,7 +361,11 @@ local MultiplayerMainScreen = Class(Screen, function(self, prev_screen, profile,
 
     self.offline = offline
     self.session_data = session_data
+
     self.log = true
+
+    self.custom_puppets_loaded = not TUNING.CMM_OPTIONS.REDUX_PUPPETS
+    self.custom_puppets_load_started = false
 
     self.prev_screen = prev_screen
 
@@ -221,7 +374,7 @@ local MultiplayerMainScreen = Class(Screen, function(self, prev_screen, profile,
     self.default_focus = self.menu
     self.entitlements_checked = false
 
-    TheGenericKV:ApplyOnlineProfileData() -- Applies the data after synchronization in login flow if applicable.
+    TheGenericKV:ApplyOnlineProfileData()
 end)
 
 function MultiplayerMainScreen:GotoShop( filter_info )
@@ -342,51 +495,9 @@ function MultiplayerMainScreen:DoInit()
     local characters
     local puppet_count
 
-    if TUNING.CMM_OPTIONS.CUSTOM_PUPPETS then
+    if TUNING.CMM_OPTIONS.REDUX_PUPPETS then
         if self.custom_puppets == nil then
-            self.custom_puppets =
-            {
-                {
-                    prefab        = "wilson",
-                    name          = "",
-
-                    skin          =
-                    {
-                        base_skin = nil,
-                        body_skin = nil,
-                        hand_skin = nil,
-                        legs_skin = nil,
-                        feet_skin = nil
-                    },
-
-                    items         =
-                    {
-                        tool      = nil,
-                        torso     = nil,
-                        hat       = nil
-                    },
-                },
-                {
-                    prefab        = "willow",
-                    name          = "",
-
-                    skin          =
-                    {
-                        base_skin = nil,
-                        body_skin = nil,
-                        hand_skin = nil,
-                        legs_skin = nil,
-                        feet_skin = nil
-                    },
-
-                    items         =
-                    {
-                        tool      = nil,
-                        torso     = nil,
-                        hat       = nil
-                    },
-                },
-            }
+            self.custom_puppets = CreateDefaultCustomPuppets()
         end
 
         characters = {}
@@ -468,14 +579,103 @@ function MultiplayerMainScreen:DoInit()
 
     -- This is so the first time we become active will trigger OnShow to UpdatePuppets.
     self:Hide()
+
+    if TUNING.CMM_OPTIONS.REDUX_PUPPETS then
+        self:LoadCustomPuppets()
+    end
+end
+
+function MultiplayerMainScreen:LoadCustomPuppets()
+    if self.custom_puppets_load_started then
+        return
+    end
+
+    self.custom_puppets_load_started = true
+
+    TheSim:GetPersistentString(CUSTOM_PUPPETS_SAVE_KEY, function(load_success, data)
+        if load_success and data ~= nil and data ~= "" then
+            local decode_success, decoded = pcall(json.decode, data)
+
+            if decode_success then
+                local puppets, unavailable_puppets, unavailable_defaults, validation_error = ValidateCustomPuppets(decoded)
+
+                if puppets ~= nil then
+                    self.custom_puppets = puppets
+                    self.unavailable_custom_puppets = unavailable_puppets
+                    self.unavailable_custom_puppet_defaults = unavailable_defaults
+                else
+                    print("Classic Main Menu Mod - Invalid saved Custom Puppets data. Using default puppets. "..tostring(validation_error))
+                end
+            else
+                print("Classic Main Menu Mod - Could not decode saved Custom Puppets data.")
+            end
+        end
+
+        self.custom_puppets_loaded = true
+
+        self:UpdatePuppets()
+
+        local pending_index = self.pending_custom_puppet_index
+
+        self.pending_custom_puppet_index = nil
+
+        if pending_index ~= nil then
+            self:OpenCustomPuppetEditor(pending_index)
+        end
+    end)
+end
+
+function MultiplayerMainScreen:SaveCustomPuppets()
+    local puppets_to_save = {}
+
+    for index, puppet in ipairs(self.custom_puppets) do
+        local unavailable = self.unavailable_custom_puppets ~= nil and self.unavailable_custom_puppets[index] or nil
+        local unavailable_default = self.unavailable_custom_puppet_defaults ~= nil and self.unavailable_custom_puppet_defaults[index] or nil
+
+        if unavailable ~= nil and CustomPuppetValuesEqual(puppet, unavailable_default) then
+            puppets_to_save[index] = unavailable
+        else
+            puppets_to_save[index] = puppet
+
+            if self.unavailable_custom_puppets ~= nil then
+                self.unavailable_custom_puppets[index] = nil
+            end
+
+            if self.unavailable_custom_puppet_defaults ~= nil then
+                self.unavailable_custom_puppet_defaults[index] = nil
+            end
+        end
+    end
+
+    local encode_success, data = pcall(json.encode, puppets_to_save)
+
+    if not encode_success then
+        print("Classic Main Menu Mod - Could not encode Custom Puppets data.")
+
+        return
+    end
+
+    TheSim:SetPersistentString(CUSTOM_PUPPETS_SAVE_KEY, data, false, function(save_success)
+        if not save_success then
+            print("Classic Main Menu Mod - Could not save Custom Puppets data.")
+        end
+    end)
 end
 
 function MultiplayerMainScreen:OpenCustomPuppetEditor(index)
+    if not self.custom_puppets_loaded then
+        self.pending_custom_puppet_index = index
+
+        return
+    end
+
     local custom_puppet = self.custom_puppets and self.custom_puppets[index]
     assert(custom_puppet ~= nil, "We prob did something wrong? Custom Puppet Editor opened without a puppet!")
 
     TheFrontEnd:PushScreen(CustomPuppetScreenClassic(custom_puppet, function(edited_puppet)
         self.custom_puppets[index] = edited_puppet
+
+        self:SaveCustomPuppets()
         self:UpdatePuppets()
     end))
 end
@@ -513,9 +713,9 @@ function MultiplayerMainScreen:UpdatePuppets()
         self.player_history = PlayerHistory:GetRows()
     end
 
-    local tools = {}
+    local tools  = {}
     local torsos = {}
-    local hats = {}
+    local hats   = {}
 
     for _, item in ipairs(TUNING.CMM_MAINSCREEN.TOOL_LIST) do
         table.insert(tools, item)
@@ -543,14 +743,16 @@ function MultiplayerMainScreen:UpdatePuppets()
         end
     end
 
-    local used_tools = {}
+    local used_tools  = {}
     local used_torsos = {}
-    local used_hats = {}
+    local used_hats   = {}
 
     local total_characters = self.player_history or {}
-    local players = {}
-    local used_prefabs = {}
+
+    local players           = {}
+    local used_prefabs      = {}
     local available_players = {}
+
     local puppet_characters = CMMGetPuppetCharacters()
 
     for _, player in ipairs(total_characters) do
@@ -642,13 +844,32 @@ function MultiplayerMainScreen:UpdatePuppets()
                 feet_skin = skin.feet_skin,
             })
 
-            puppet:SetTool(items.tool)
-            puppet:SetTorso(items.torso)
-            puppet:SetHat(items.hat)
+            local skinmodes = GetSkinModes(custom_puppet.prefab)
+            local skinmode
+
+            for _, mode in ipairs(skinmodes) do
+                if (mode.type or "normal_skin") == custom_puppet.skinmode then
+                    skinmode = mode
+                    break
+                end
+            end
+
+            local clothing =
+            {
+                body = skin.body_skin,
+                hand = skin.hand_skin,
+                legs = skin.legs_skin,
+                feet = skin.feet_skin,
+            }
+
+            puppet:SetSkins(custom_puppet.prefab, skin.base_skin, clothing, true, skinmode or skinmodes[1])
+            puppet:SetTool(items.tool,   items.tool_skin)
+            puppet:SetTorso(items.torso, items.torso_skin)
+            puppet:SetHat(items.hat,     items.hat_skin)
         elseif self.test_puppets ~= nil then
             assert(test_puppet ~= nil, "TEST_PUPPETS must contain an entry for each puppet")
 
-            local skin = test_puppet.skin or {}
+            local skin  = test_puppet.skin  or {}
             local items = test_puppet.items or {}
 
             puppet:InitSkins(
@@ -1132,7 +1353,7 @@ function MultiplayerMainScreen:OnHostButton()
                 if TheSim:EnsureShardIndexPathExists(slot) then
                     StartNextInstance({ reset_action = RESET_ACTION.LOAD_SLOT, save_slot = slot })
                 end
-            end, shift_down) -- true causes world gen options to be preserved, false causes world gen options to be wiped!
+            end, shift_down) -- true causes worldgen options to be preserved, false causes worldgen options to be wiped!
         else
             StartNextInstance({ reset_action = RESET_ACTION.LOAD_SLOT, save_slot = slot })
         end
@@ -1183,6 +1404,7 @@ function MultiplayerMainScreen:MakeMainMenu()
         btn.image:SetClickable(false)
         btn.image:Hide()
 
+        -- REMINDER: Invisible image behind main buttons for better hovering.
         btn.bg = btn:AddChild(Image("images/ui.xml", "blank.tex"))
 
         local w, h = btn.text:GetRegionSize()

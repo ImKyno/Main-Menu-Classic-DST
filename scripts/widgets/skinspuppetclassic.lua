@@ -85,12 +85,20 @@ local function SanitizeClothingSkins(clothing)
     }
 end
 
+local function OverrideToolSymbol(animstate, target_symbol, tool_override, symbol)
+    if tool_override.skin_build ~= nil then
+        animstate:OverrideItemSkinSymbol(target_symbol, tool_override.skin_build, symbol, 0, tool_override.build)
+    else
+        animstate:OverrideSymbol(target_symbol, tool_override.build, symbol)
+    end
+end
+
 local function ApplyToolOverride(self, tool_override)
     local animstate = self.animstate
     local render = tool_override.render
 
     if render == "swap_shield" then
-        animstate:OverrideSymbol("lantern_overlay", tool_override.build, tool_override.symbol)
+        OverrideToolSymbol(animstate, "lantern_overlay", tool_override, tool_override.symbol)
 
         animstate:HideSymbol("swap_object")
 
@@ -98,14 +106,17 @@ local function ApplyToolOverride(self, tool_override)
         animstate:Show("LANTERN_OVERLAY")
     elseif render == "wathgrithr_shield" then
         animstate:HideSymbol("swap_object")
-        animstate:OverrideSymbol("lantern_overlay", tool_override.build, tool_override.symbol)
-        animstate:OverrideSymbol("swap_shield", tool_override.build, tool_override.symbol)
+
+        OverrideToolSymbol(animstate, "lantern_overlay", tool_override, tool_override.symbol)
+        OverrideToolSymbol(animstate, "swap_shield", tool_override, tool_override.symbol)
+
         animstate:Show("lantern_overlay")
     else
-        animstate:OverrideSymbol("swap_object", tool_override.build, tool_override.symbol)
+        OverrideToolSymbol(animstate, "swap_object", tool_override, tool_override.symbol)
 
         if render == "swap_lantern" then
-            animstate:OverrideSymbol("lantern_overlay", tool_override.build, tool_override.overlay)
+            OverrideToolSymbol(animstate, "lantern_overlay", tool_override, tool_override.overlay)
+
             animstate:Show("lantern_overlay")
             animstate:Show("LANTERN_OVERLAY")
         end
@@ -117,11 +128,12 @@ end
 
 local function HideToolOverrideForIdle(self)
     local animstate = self.animstate
-    local render = self.tool_override and self.tool_override.render
+    local render    = self.tool_override and self.tool_override.render
 
     if render == "swap_shield" or render == "wathgrithr_shield" or render == "swap_lantern" then
         animstate:ClearOverrideSymbol("lantern_overlay")
         animstate:ClearOverrideSymbol("swap_shield")
+
         animstate:Hide("LANTERN_OVERLAY")
         animstate:Hide("lantern_overlay")
     end
@@ -238,6 +250,7 @@ end
 function SkinsPuppetClassic:ResetHat()
     self.animstate:ClearOverrideSymbol("swap_hat")
     self.animstate:ClearOverrideSymbol("headbase_hat")
+
     self.animstate:Hide("HAT")
     self.animstate:Hide("HAIR_HAT")
     self.animstate:Show("HAIR_NOHAT")
@@ -248,18 +261,21 @@ function SkinsPuppetClassic:ResetHat()
     self.animstate:Hide("HEAD_HAT_HELM")
 end
 
-function SkinsPuppetClassic:SetTool(tool)
+function SkinsPuppetClassic:SetTool(tool, skin)
     if tool == nil then
         if not self.allow_equipment_on_skin then
             return
         end
 
         ClearToolSpecialRender(self.animstate)
-        self.tool_override = nil
+
+        self.tool_override         = nil
         self.pending_tool_override = nil
-        self.item_equip = false
+        self.item_equip            = false
+
         self.animstate:Hide("ARM_carry")
         self.animstate:Show("ARM_normal")
+
         return
     end
 
@@ -269,18 +285,18 @@ function SkinsPuppetClassic:SetTool(tool)
     local overlay
 
     if type(tool) == "string" then
-        build = tool
+        build  = tool
         symbol = tool
     else
-        build = tool.build
+        build  = tool.build
         symbol = tool.symbol
 
         if tool.symbols ~= nil and #tool.symbols > 0 then
             symbol = tool.symbols[math.random(#tool.symbols)]
         end
 
-        symbol = symbol or build
-        render = tool.render
+        symbol  = symbol or build
+        render  = tool.render
         overlay = tool.overlay
     end
 
@@ -311,12 +327,20 @@ function SkinsPuppetClassic:SetTool(tool)
     ClearToolSpecialRender(self.animstate)
 
     self.pending_tool_override = nil
-    self.tool_override = { build = build, symbol = symbol, render = render, overlay = overlay }
+
+    self.tool_override =
+    {
+        build      = build,
+        skin_build = skin ~= nil and GetBuildForItem(skin) or nil,
+        symbol     = symbol,
+        render     = render,
+        overlay    = overlay,
+    }
 
     ApplyToolOverride(self, self.tool_override)
 end
 
-function SkinsPuppetClassic:SetTorso(torso)
+function SkinsPuppetClassic:SetTorso(torso, skin)
     if (self.has_body and not self.allow_equipment_on_skin) or self.is_halloween_costume then
         return
     end
@@ -338,11 +362,11 @@ function SkinsPuppetClassic:SetTorso(torso)
     local target_symbol = "swap_body"
 
     if type(torso) == "string" then
-        build = torso
+        build  = torso
         symbol = "swap_body"
     else
-        build = torso.build
-        symbol = torso.symbol
+        build         = torso.build
+        symbol        = torso.symbol
         target_symbol = torso.render or target_symbol
 
         if torso.symbols ~= nil and #torso.symbols > 0 then
@@ -365,10 +389,14 @@ function SkinsPuppetClassic:SetTorso(torso)
         self.animstate:ClearOverrideSymbol("swap_body_tall")
     end
 
-    self.animstate:OverrideSymbol(target_symbol, build, symbol)
+    if skin ~= nil then
+        self.animstate:OverrideItemSkinSymbol(target_symbol, GetBuildForItem(skin), symbol, 0, build)
+    else
+        self.animstate:OverrideSymbol(target_symbol, build, symbol)
+    end
 end
 
-function SkinsPuppetClassic:SetHat(hat)
+function SkinsPuppetClassic:SetHat(hat, skin)
     if (self.has_base and not self.allow_equipment_on_skin) or self.is_halloween_costume then
         return
     end
@@ -387,12 +415,12 @@ function SkinsPuppetClassic:SetHat(hat)
     local walter_head_symbol
 
     if type(hat) == "string" then
-        build = hat
+        build  = hat
         symbol = "swap_hat"
     else
-        build = hat.build
-        symbol = hat.symbol
-        opentop = hat.opentop == true
+        build   = hat.build
+        symbol  = hat.symbol
+        opentop = hat.opentop == true or skin ~= nil and hat.opentop_skins ~= nil and hat.opentop_skins[skin] == true
 
         if hat.symbols ~= nil and #hat.symbols > 0 then
             symbol = hat.symbols[math.random(#hat.symbols)]
@@ -420,9 +448,22 @@ function SkinsPuppetClassic:SetHat(hat)
         "Character: "..tostring(self.character).." | Build: "..tostring(build).." | Symbol: "..tostring(symbol))
     end
 
-    self.animstate:OverrideSymbol("swap_hat", build, symbol)
+    if skin ~= nil then
+        local skin_build = GetBuildForItem(skin)
+
+        self.animstate:OverrideItemSkinSymbol("swap_hat", skin_build, symbol, 0, build)
+    else
+        self.animstate:OverrideSymbol("swap_hat", build, symbol)
+    end
+
     if walter_head_symbol ~= nil then
-        self.animstate:OverrideSymbol("headbase_hat", build, walter_head_symbol)
+        local character_skin_build = self.animstate:GetSkinBuild()
+
+        if character_skin_build ~= nil and character_skin_build ~= "" then
+            self.animstate:OverrideSkinSymbol("headbase_hat", character_skin_build, walter_head_symbol)
+        else
+            self.animstate:OverrideSymbol("headbase_hat", self.animstate:GetBuild(), walter_head_symbol)
+        end
     end
 
     if opentop then

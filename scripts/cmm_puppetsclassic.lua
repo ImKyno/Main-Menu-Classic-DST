@@ -11,9 +11,26 @@
 
 --]]------------------------------------------------------
 
--- Modded characters can olny appear while Mods in Menu Mod is enabled.
-local function IsModsInMenuEnabled()
-    return KnownModIndex:IsModEnabled("workshop-2415978456")
+local MODS_IN_MENU_MOD = "workshop-2415978456"
+local MODDED_SKINS_MOD = "workshop-2812783478"
+
+-- Modded characters can only appear while both Mods in Menu and Modded Skins Mod are enabled.
+local function IsModdedCharactersAllowed()
+    if not KnownModIndex:IsModEnabled(MODS_IN_MENU_MOD) then
+        return false
+    end
+
+    local modded_skins_enabled = KnownModIndex:IsModEnabledAny(MODDED_SKINS_MOD)
+    or type(KnownModIndex.IsMiMEnabled) == "function" and KnownModIndex:IsMiMEnabled(MODDED_SKINS_MOD)
+
+    -- They save mods in here, can't use "KnownModIndex:IsModEnabled" for Modded Skins since it's server-side.
+    local mim_enabled_mods = rawget(_G, "MiM_Enabled_Mods")
+
+    if not modded_skins_enabled and type(mim_enabled_mods) == "table" then
+        modded_skins_enabled = mim_enabled_mods[MODDED_SKINS_MOD] ~= nil
+    end
+
+    return modded_skins_enabled == true
 end
 
 global("CMMPuppetCharacters")
@@ -46,7 +63,7 @@ function CMMIsPuppetCharacterAllowed(prefab)
         end
     end
 
-    return IsModsInMenuEnabled()
+    return IsModdedCharactersAllowed()
 end
 
 global("CMMGetPuppetCharacters")
