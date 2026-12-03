@@ -970,7 +970,7 @@ function MultiplayerMainScreen:UpdatePuppets()
             end
 
             if alpha > -8 * FRAMES and last_alpha <= -8 * FRAMES then
-                TheFrontEnd:GetSound():PlaySound("dontstarve/common/spawn/spawnportal_open")
+                TheFrontEnd:GetSound():PlaySound("dontstarve/common/spawn/spawnportal_open", nil, TUNING.CMM_OPTIONS.MISC_PORTAL_SOUND)
             end
 
             if alpha > 0 and last_alpha <= 0 then
@@ -1409,7 +1409,7 @@ function MultiplayerMainScreen:MakeMainMenu()
 
         local w, h = btn.text:GetRegionSize()
 
-        btn.bg:ScaleToSize(150, h + 10)
+        btn.bg:ScaleToSize(190, h + 10)
         btn.bg:SetPosition(-70, 0)
         btn.bg:SetTint(1, 1, 1, 0.5)
 

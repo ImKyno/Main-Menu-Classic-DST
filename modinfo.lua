@@ -225,6 +225,27 @@ local STRINGS =
             },
         },
 
+        MISC_PORTAL_SOUND =
+        {
+            NAME =
+            {
+                "Portal Volume - Misc",
+                pt  = "Volume do Portal - Misc",
+            },
+
+            HOVER =
+            {
+                "Choose the volume when Characters appear through the Portal.",
+                pt  = "Escolha o volume quando Personagens aparecem pelo Portal.",
+            },
+
+            HOVER_OPTIONS =
+            {
+                "Portal volume will be set to ",
+                pt = "O volume do portal será colocado em ",
+            },
+        },
+
         MISC_SHOW_MOTD =
         {
             NAME =
@@ -429,257 +450,281 @@ local function GetYesNoOptions()
 end
 
 local function GetGeneralOptions()
-    local NONE_OPTIONS                  = GetNoneOptions()
+    local NONE_OPTIONS                    = GetNoneOptions()
 
-    local SEPARATOR_LABEL               = "- - - - - - - - - - - - - -"
-    local SEPARATOR_HOVER               = "- - - - - - - - - - - - - -"
+    local SEPARATOR_LABEL                 = "- - - - - - - - - - - - - -"
+    local SEPARATOR_HOVER                 = "- - - - - - - - - - - - - -"
 
-    local REDUX_AMOUNT_LABEL            = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.NAME)
-    local REDUX_AMOUNT_HOVER            = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.HOVER)
-    local REDUX_AMOUNT_OPTIONS          = {}
-    local REDUX_AMOUNT_DESCRIPTION      = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18" }
-    local REDUX_AMOUNT_HOVER_OPTIONS    = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.HOVER_OPTIONS)
+    local REDUX_AMOUNT_LABEL              = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.NAME)
+    local REDUX_AMOUNT_HOVER              = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.HOVER)
+    local REDUX_AMOUNT_OPTIONS            = {}
+    local REDUX_AMOUNT_DESCRIPTION        = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18" }
+    local REDUX_AMOUNT_HOVER_OPTIONS      = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_AMOUNT.HOVER_OPTIONS)
 
     for index = 1, 17 do
         local count = index + 1
 
-        REDUX_AMOUNT_OPTIONS[index]     =
+        REDUX_AMOUNT_OPTIONS[index]       =
         {
-            description                 = REDUX_AMOUNT_DESCRIPTION[index],
-            hover                       = REDUX_AMOUNT_DESCRIPTION[index]..REDUX_AMOUNT_HOVER_OPTIONS,
-            data                        = count,
+            description                   = REDUX_AMOUNT_DESCRIPTION[index],
+            hover                         = REDUX_AMOUNT_DESCRIPTION[index]..REDUX_AMOUNT_HOVER_OPTIONS,
+            data                          = count,
         }
     end
 
-    local REDUX_PUPPETS_LABEL           = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.NAME)
-    local REDUX_PUPPETS_HOVER           = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER)
-    local REDUX_PUPPETS_OPTIONS         =
+    local REDUX_PUPPETS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.NAME)
+    local REDUX_PUPPETS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER)
+    local REDUX_PUPPETS_OPTIONS           =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_PUPPETS.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local REDUX_ANIMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.NAME)
-    local REDUX_ANIMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER)
-    local REDUX_ANIMS_OPTIONS           =
+    local REDUX_ANIMS_LABEL               = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.NAME)
+    local REDUX_ANIMS_HOVER               = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER)
+    local REDUX_ANIMS_OPTIONS             =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ANIMS.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local REDUX_ITEMS_LABEL             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.NAME)
-    local REDUX_ITEMS_HOVER             = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER)
-    local REDUX_ITEMS_OPTIONS           =
+    local REDUX_ITEMS_LABEL               = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.NAME)
+    local REDUX_ITEMS_HOVER               = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER)
+    local REDUX_ITEMS_OPTIONS             =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.REDUX_ITEMS.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local MISC_PORTAL_STYLE_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.NAME)
-    local MISC_PORTAL_STYLE_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER)
-    local MISC_PORTAL_STYLE_OPTIONS     =
+    local MISC_PORTAL_STYLE_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.NAME)
+    local MISC_PORTAL_STYLE_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER)
+    local MISC_PORTAL_STYLE_OPTIONS       =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.MAXWELL),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.MAXWELL.DESCRIPTION),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.MAXWELL),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.MAXWELL.DESCRIPTION),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.CHARLIE),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.CHARLIE.DESCRIPTION),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.CHARLIE),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_STYLE.HOVER_OPTIONS.CHARLIE.DESCRIPTION),
+            data                          = true
         },
     }
 
-    local MISC_SHOW_MOTD_LABEL          = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.NAME)
-    local MISC_SHOW_MOTD_HOVER          = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER)
-    local MISC_SHOW_MOTD_OPTIONS        =
+    local MISC_PORTAL_SOUND_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_SOUND.NAME)
+    local MISC_PORTAL_SOUND_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_SOUND.HOVER)
+    local MISC_PORTAL_SOUND_OPTIONS       = {}
+    local MISC_PORTAL_SOUND_DESCRIPTION   = { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" }
+    local MISC_PORTAL_SOUND_HOVER_OPTIONS = ChooseTranslationTable(STRINGS.SETTINGS.MISC_PORTAL_SOUND.HOVER_OPTIONS)
+
+    for index = 1, 11 do
+        local volume = (index - 1) * 0.10
+
+        MISC_PORTAL_SOUND_OPTIONS[index]  =
+        {
+            description                   = MISC_PORTAL_SOUND_DESCRIPTION[index],
+            hover                         = MISC_PORTAL_SOUND_HOVER_OPTIONS..MISC_PORTAL_SOUND_DESCRIPTION[index]..".",
+            data                          = volume,
+        }
+    end
+
+    local MISC_SHOW_MOTD_LABEL            = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.NAME)
+    local MISC_SHOW_MOTD_HOVER            = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER)
+    local MISC_SHOW_MOTD_OPTIONS          =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_MOTD.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local MISC_SHOW_UPDATE_LABEL        = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.NAME)
-    local MISC_SHOW_UPDATE_HOVER        = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.HOVER)
-    local MISC_SHOW_UPDATE_OPTIONS      =
+    local MISC_SHOW_UPDATE_LABEL          = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.NAME)
+    local MISC_SHOW_UPDATE_HOVER          = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.HOVER)
+    local MISC_SHOW_UPDATE_OPTIONS        =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_UPDATE.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local MISC_SHOW_SUBMENU_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.NAME)
-    local MISC_SHOW_SUBMENU_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER)
-    local MISC_SHOW_SUBMENU_OPTIONS     =
+    local MISC_SHOW_SUBMENU_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.NAME)
+    local MISC_SHOW_SUBMENU_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER)
+    local MISC_SHOW_SUBMENU_OPTIONS       =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_SUBMENU.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local MISC_SHOW_RELEASE_LABEL       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.NAME)
-    local MISC_SHOW_RELEASE_HOVER       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER)
-    local MISC_SHOW_RELEASE_OPTIONS     =
+    local MISC_SHOW_RELEASE_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.NAME)
+    local MISC_SHOW_RELEASE_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER)
+    local MISC_SHOW_RELEASE_OPTIONS       =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_RELEASE.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
-    local MISC_SHOW_DEBUG_LABEL         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.NAME)
-    local MISC_SHOW_DEBUG_HOVER         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER)
-    local MISC_SHOW_DEBUG_OPTIONS       =
+    local MISC_SHOW_DEBUG_LABEL           = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.NAME)
+    local MISC_SHOW_DEBUG_HOVER           = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER)
+    local MISC_SHOW_DEBUG_OPTIONS         =
     {
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER_OPTIONS.DISABLED),
-            data                        = false
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.DISABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER_OPTIONS.DISABLED),
+            data                          = false
         },
         {
-            description                 = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
-            hover                       = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER_OPTIONS.ENABLED),
-            data                        = true
+            description                   = ChooseTranslationTable(STRINGS.SETTINGS.ENABLED),
+            hover                         = ChooseTranslationTable(STRINGS.SETTINGS.MISC_SHOW_DEBUG.HOVER_OPTIONS.ENABLED),
+            data                          = true
         }
     }
 
     return
     {
         {
-            name                        = "REDUX_AMOUNT",
-            label                       = REDUX_AMOUNT_LABEL,
-            hover                       = REDUX_AMOUNT_HOVER,
-            options                     = REDUX_AMOUNT_OPTIONS,
-            default                     = 2
+            name                          = "REDUX_AMOUNT",
+            label                         = REDUX_AMOUNT_LABEL,
+            hover                         = REDUX_AMOUNT_HOVER,
+            options                       = REDUX_AMOUNT_OPTIONS,
+            default                       = 2
         },
         {
-            name                        = "REDUX_PUPPETS",
-            label                       = REDUX_PUPPETS_LABEL,
-            hover                       = REDUX_PUPPETS_HOVER,
-            options                     = REDUX_PUPPETS_OPTIONS,
-            default                     = false
+            name                          = "REDUX_PUPPETS",
+            label                         = REDUX_PUPPETS_LABEL,
+            hover                         = REDUX_PUPPETS_HOVER,
+            options                       = REDUX_PUPPETS_OPTIONS,
+            default                       = false
         },
         {
-            name                        = "REDUX_ANIMS",
-            label                       = REDUX_ANIMS_LABEL,
-            hover                       = REDUX_ANIMS_HOVER,
-            options                     = REDUX_ANIMS_OPTIONS,
-            default                     = true
+            name                          = "REDUX_ANIMS",
+            label                         = REDUX_ANIMS_LABEL,
+            hover                         = REDUX_ANIMS_HOVER,
+            options                       = REDUX_ANIMS_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "REDUX_ITEMS",
-            label                       = REDUX_ITEMS_LABEL,
-            hover                       = REDUX_ITEMS_HOVER,
-            options                     = REDUX_ITEMS_OPTIONS,
-            default                     = true
+            name                          = "REDUX_ITEMS",
+            label                         = REDUX_ITEMS_LABEL,
+            hover                         = REDUX_ITEMS_HOVER,
+            options                       = REDUX_ITEMS_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "SEPARATOR",
-            label                       = SEPARATOR_LABEL,
-            hover                       = SEPARATOR_HOVER,
-            options                     = NONE_OPTIONS,
-            default                     = false
+            name                          = "SEPARATOR",
+            label                         = SEPARATOR_LABEL,
+            hover                         = SEPARATOR_HOVER,
+            options                       = NONE_OPTIONS,
+            default                       = false
         },
         {
-            name                        = "MISC_PORTAL_STYLE",
-            label                       = MISC_PORTAL_STYLE_LABEL,
-            hover                       = MISC_PORTAL_STYLE_HOVER,
-            options                     = MISC_PORTAL_STYLE_OPTIONS,
-            default                     = true
+            name                          = "MISC_PORTAL_STYLE",
+            label                         = MISC_PORTAL_STYLE_LABEL,
+            hover                         = MISC_PORTAL_STYLE_HOVER,
+            options                       = MISC_PORTAL_STYLE_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "MISC_SHOW_MOTD",
-            label                       = MISC_SHOW_MOTD_LABEL,
-            hover                       = MISC_SHOW_MOTD_HOVER,
-            options                     = MISC_SHOW_MOTD_OPTIONS,
-            default                     = true
+            name                          = "MISC_PORTAL_SOUND",
+            label                         = MISC_PORTAL_SOUND_LABEL,
+            hover                         = MISC_PORTAL_SOUND_HOVER,
+            options                       = MISC_PORTAL_SOUND_OPTIONS,
+            default                       = 1.00
         },
         {
-            name                        = "MISC_SHOW_UPDATE",
-            label                       = MISC_SHOW_UPDATE_LABEL,
-            hover                       = MISC_SHOW_UPDATE_HOVER,
-            options                     = MISC_SHOW_UPDATE_OPTIONS,
-            default                     = true
+            name                          = "MISC_SHOW_MOTD",
+            label                         = MISC_SHOW_MOTD_LABEL,
+            hover                         = MISC_SHOW_MOTD_HOVER,
+            options                       = MISC_SHOW_MOTD_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "MISC_SHOW_SUBMENU",
-            label                       = MISC_SHOW_SUBMENU_LABEL,
-            hover                       = MISC_SHOW_SUBMENU_HOVER,
-            options                     = MISC_SHOW_SUBMENU_OPTIONS,
-            default                     = true
+            name                          = "MISC_SHOW_UPDATE",
+            label                         = MISC_SHOW_UPDATE_LABEL,
+            hover                         = MISC_SHOW_UPDATE_HOVER,
+            options                       = MISC_SHOW_UPDATE_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "MISC_SHOW_RELEASE",
-            label                       = MISC_SHOW_RELEASE_LABEL,
-            hover                       = MISC_SHOW_RELEASE_HOVER,
-            options                     = MISC_SHOW_RELEASE_OPTIONS,
-            default                     = true
+            name                          = "MISC_SHOW_SUBMENU",
+            label                         = MISC_SHOW_SUBMENU_LABEL,
+            hover                         = MISC_SHOW_SUBMENU_HOVER,
+            options                       = MISC_SHOW_SUBMENU_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "SEPARATOR",
-            label                       = SEPARATOR_LABEL,
-            hover                       = SEPARATOR_HOVER,
-            options                     = NONE_OPTIONS,
-            default                     = false
+            name                          = "MISC_SHOW_RELEASE",
+            label                         = MISC_SHOW_RELEASE_LABEL,
+            hover                         = MISC_SHOW_RELEASE_HOVER,
+            options                       = MISC_SHOW_RELEASE_OPTIONS,
+            default                       = true
         },
         {
-            name                        = "MISC_SHOW_DEBUG",
-            label                       = MISC_SHOW_DEBUG_LABEL,
-            hover                       = MISC_SHOW_DEBUG_HOVER,
-            options                     = MISC_SHOW_DEBUG_OPTIONS,
-            default                     = false
+            name                          = "SEPARATOR",
+            label                         = SEPARATOR_LABEL,
+            hover                         = SEPARATOR_HOVER,
+            options                       = NONE_OPTIONS,
+            default                       = false
+        },
+        {
+            name                          = "MISC_SHOW_DEBUG",
+            label                         = MISC_SHOW_DEBUG_LABEL,
+            hover                         = MISC_SHOW_DEBUG_HOVER,
+            options                       = MISC_SHOW_DEBUG_OPTIONS,
+            default                       = false
         },
     }
 end

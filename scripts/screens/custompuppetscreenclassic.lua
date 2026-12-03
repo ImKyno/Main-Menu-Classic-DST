@@ -100,8 +100,9 @@ local LABELS =
     UNDO_CHANGES = STRINGS.UI.WARDROBESCREEN.RESET,
 }
 
-local FILTER_SEARCH_WIDTH = 180
-local SORT_MODES          = { "SORT_RELEASE", "SORT_NAME", "SORT_RARITY" }
+local FILTER_SEARCH_WIDTH  = 180
+local MODDED_FILTERS_SHIFT = 140
+local SORT_MODES           = { "SORT_RELEASE", "SORT_NAME", "SORT_RARITY" }
 
 local function CopyTable(source)
     local copy = {}
@@ -645,8 +646,15 @@ local CustomPuppetSkinPanel = Class(Widget, function(self, owner, item_type)
             update_positions(filter_bar)
 
             if filter_bar.search_box ~= nil then
-                local width     = filter_bar.picker.scroll_list:GetScrollRegionSize()
-                local next_left = -width / 2 + 10
+                local width = filter_bar.picker.scroll_list:GetScrollRegionSize()
+                local modded_filters_active = filter_bar.official_filter ~= nil and filter_bar.modded_filter ~= nil
+                local category_shift = MODDED_FILTERS_SHIFT
+
+                if modded_filters_active and item_type ~= "base" and hero_filter_button:IsVisible() then
+                    category_shift = category_shift - hero_filter_button.size_x + 46
+                end
+
+                local next_left = -width / 2 + 10 + (modded_filters_active and category_shift or 0)
 
                 local function place_control(widget)
                     if widget ~= nil and widget:IsVisible() then
@@ -775,11 +783,13 @@ local CustomPuppetEquipmentPanel = Class(Widget, function(self, owner, category,
 
     self.options = SortEquipmentOptions(GetEquipmentOptions(category, labels), category)
 
-    self.search_root = self:AddChild(TEMPLATES.StandardSingleLineTextEntry("", FILTER_SEARCH_WIDTH, 40, nil, nil, STRINGS.UI.WARDROBESCREEN.SEARCH))
+    local ITEM_SEARCH_WIDTH = FILTER_SEARCH_WIDTH + 50
+
+    self.search_root = self:AddChild(TEMPLATES.StandardSingleLineTextEntry("", ITEM_SEARCH_WIDTH, 40, nil, nil, STRINGS.UI.WARDROBESCREEN.SEARCH))
 
     self.search_root:SetPosition(310, 300)
-    self.search_root.textbox_bg:ScaleToSize(FILTER_SEARCH_WIDTH, 40)
-    self.search_root.textbox:SetRegionSize(FILTER_SEARCH_WIDTH - 30, 40)
+    self.search_root.textbox_bg:ScaleToSize(ITEM_SEARCH_WIDTH, 40)
+    self.search_root.textbox:SetRegionSize(ITEM_SEARCH_WIDTH - 30, 40)
     self.search_root.textbox:SetHAlign(ANCHOR_MIDDLE)
     self.search_root.textbox.prompt:SetHAlign(ANCHOR_MIDDLE)
     self.search_root.textbox:SetTextLengthLimit(24)
