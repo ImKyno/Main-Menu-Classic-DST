@@ -457,7 +457,7 @@ function MultiplayerMainScreen:DoInit()
     end
 
     if TUNING.CMM_OPTIONS.MISC_SHOW_UPDATE then
-        self.beta_countdown = self.fixed_root:AddChild(CountdownBetaClassic(self, UpdatesClassic.CURSED_CONFRONTATION_2))
+        self.beta_countdown = self.fixed_root:AddChild(CountdownBetaClassic(self, UpdatesClassic.WINTERS_FEAST_2026))
 
         self.beta_countdown:SetScale(.9)
         self.beta_countdown:SetPosition(-RESOLUTION_X / 2 + 1100, -230)
